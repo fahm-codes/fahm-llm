@@ -25,46 +25,127 @@ data class LocalModelFile(
 
 object ModelManager {
     /**
-     * Free, non-gated single-file GGUF models curated for Snapdragon 8 Gen 5 + 16 GB RAM.
+     * Free, non-gated single-file GGUF models verified live on Hugging Face (Q4_K_M).
+     * Ordered from ultra-light (6 GB RAM) to maximum quality (16 GB+ RAM).
      */
     val presets = listOf(
         ModelPreset(
-            id = "llama32-3b",
-            name = "Llama 3.2 3B Instruct (Q4_K_M)",
-            sizeLabel = "~2.0 GB",
-            note = "Fast & light — great for quick offline testing",
-            fileName = "Llama-3.2-3B-Instruct-Q4_K_M.gguf",
-            url = "https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF/resolve/main/Llama-3.2-3B-Instruct-Q4_K_M.gguf"
+            id = "llama32-1b",
+            name = "Llama 3.2 1B Instruct",
+            sizeLabel = "0.75 GB",
+            note = "Ultra-light • Fastest English chat & low-RAM phones",
+            fileName = "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+            url = "https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF/resolve/main/Llama-3.2-1B-Instruct-Q4_K_M.gguf"
+        ),
+        ModelPreset(
+            id = "qwen25-15b",
+            name = "Qwen 2.5 1.5B Instruct",
+            sizeLabel = "0.92 GB",
+            note = "Ultra-light • Fast basic Bengali & English",
+            fileName = "Qwen2.5-1.5B-Instruct-Q4_K_M.gguf",
+            url = "https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf"
         ),
         ModelPreset(
             id = "qwen25-3b",
-            name = "Qwen 2.5 3B Instruct (Q4_K_M)",
-            sizeLabel = "~2.1 GB",
-            note = "Fast multilingual (good Bengali & English)",
+            name = "Qwen 2.5 3B Instruct",
+            sizeLabel = "1.80 GB",
+            note = "Daily fast • Good Bengali & English (6–8 GB RAM)",
             fileName = "Qwen2.5-3B-Instruct-Q4_K_M.gguf",
             url = "https://huggingface.co/bartowski/Qwen2.5-3B-Instruct-GGUF/resolve/main/Qwen2.5-3B-Instruct-Q4_K_M.gguf"
         ),
         ModelPreset(
+            id = "llama32-3b",
+            name = "Llama 3.2 3B Instruct",
+            sizeLabel = "1.88 GB",
+            note = "Daily fast • Light English chat & summaries",
+            fileName = "Llama-3.2-3B-Instruct-Q4_K_M.gguf",
+            url = "https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF/resolve/main/Llama-3.2-3B-Instruct-Q4_K_M.gguf"
+        ),
+        ModelPreset(
+            id = "phi4-mini",
+            name = "Phi-4 Mini Instruct",
+            sizeLabel = "2.32 GB",
+            note = "Compact • Strong math, logic & concise coding",
+            fileName = "microsoft_Phi-4-mini-instruct-Q4_K_M.gguf",
+            url = "https://huggingface.co/bartowski/microsoft_Phi-4-mini-instruct-GGUF/resolve/main/microsoft_Phi-4-mini-instruct-Q4_K_M.gguf"
+        ),
+        ModelPreset(
+            id = "gemma3-4b",
+            name = "Gemma 3 4B Instruct",
+            sizeLabel = "2.32 GB",
+            note = "Compact • Natural writing, Q&A & multilingual",
+            fileName = "google_gemma-3-4b-it-Q4_K_M.gguf",
+            url = "https://huggingface.co/bartowski/google_gemma-3-4b-it-GGUF/resolve/main/google_gemma-3-4b-it-Q4_K_M.gguf"
+        ),
+        ModelPreset(
+            id = "qwen3-4b",
+            name = "Qwen 3 4B",
+            sizeLabel = "2.33 GB",
+            note = "Compact next-gen • Chat + <think> reasoning",
+            fileName = "Qwen_Qwen3-4B-Q4_K_M.gguf",
+            url = "https://huggingface.co/bartowski/Qwen_Qwen3-4B-GGUF/resolve/main/Qwen_Qwen3-4B-Q4_K_M.gguf"
+        ),
+        ModelPreset(
             id = "qwen25-7b",
-            name = "Qwen 2.5 7B Instruct (Q4_K_M)",
-            sizeLabel = "~4.7 GB",
-            note = "Sweet spot for 16 GB RAM — strong Bengali & coding",
+            name = "Qwen 2.5 7B Instruct",
+            sizeLabel = "4.36 GB",
+            note = "Best balance • Strong Bengali & daily chat (12–16 GB RAM)",
             fileName = "Qwen2.5-7B-Instruct-Q4_K_M.gguf",
             url = "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf"
         ),
         ModelPreset(
+            id = "qwen25-coder-7b",
+            name = "Qwen 2.5 Coder 7B Instruct",
+            sizeLabel = "4.36 GB",
+            note = "Coding specialist • Best offline code & debugging",
+            fileName = "Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf",
+            url = "https://huggingface.co/bartowski/Qwen2.5-Coder-7B-Instruct-GGUF/resolve/main/Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf"
+        ),
+        ModelPreset(
             id = "deepseek-r1-7b",
-            name = "DeepSeek-R1 Distill Qwen 7B (Q4_K_M)",
-            sizeLabel = "~4.7 GB",
-            note = "Strong reasoning & math thinking model",
+            name = "DeepSeek-R1 Qwen 7B",
+            sizeLabel = "4.36 GB",
+            note = "Reasoning • Step-by-step math & logic (<think>)",
             fileName = "DeepSeek-R1-Distill-Qwen-7B-Q4_K_M.gguf",
             url = "https://huggingface.co/bartowski/DeepSeek-R1-Distill-Qwen-7B-GGUF/resolve/main/DeepSeek-R1-Distill-Qwen-7B-Q4_K_M.gguf"
         ),
         ModelPreset(
+            id = "llama31-8b",
+            name = "Llama 3.1 8B Instruct",
+            sizeLabel = "4.58 GB",
+            note = "English flagship • Strong writing & instructions",
+            fileName = "Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf",
+            url = "https://huggingface.co/bartowski/Meta-Llama-3.1-8B-Instruct-GGUF/resolve/main/Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf"
+        ),
+        ModelPreset(
+            id = "deepseek-r1-8b",
+            name = "DeepSeek-R1 Llama 8B",
+            sizeLabel = "4.58 GB",
+            note = "Reasoning • Strong English logic & problem solving",
+            fileName = "DeepSeek-R1-Distill-Llama-8B-Q4_K_M.gguf",
+            url = "https://huggingface.co/bartowski/DeepSeek-R1-Distill-Llama-8B-GGUF/resolve/main/DeepSeek-R1-Distill-Llama-8B-Q4_K_M.gguf"
+        ),
+        ModelPreset(
+            id = "qwen3-8b",
+            name = "Qwen 3 8B",
+            sizeLabel = "4.68 GB",
+            note = "Best all-rounder • Next-gen chat, Bengali & <think>",
+            fileName = "Qwen_Qwen3-8B-Q4_K_M.gguf",
+            url = "https://huggingface.co/bartowski/Qwen_Qwen3-8B-GGUF/resolve/main/Qwen_Qwen3-8B-Q4_K_M.gguf"
+        ),
+        ModelPreset(
+            id = "gemma3-12b",
+            name = "Gemma 3 12B Instruct",
+            sizeLabel = "6.80 GB",
+            note = "High quality • Rich writing & multilingual (16 GB RAM)",
+            fileName = "google_gemma-3-12b-it-Q4_K_M.gguf",
+            url = "https://huggingface.co/bartowski/google_gemma-3-12b-it-GGUF/resolve/main/google_gemma-3-12b-it-Q4_K_M.gguf"
+        ),
+        ModelPreset(
             id = "qwen25-14b",
-            name = "Qwen 2.5 14B Instruct (Q4_K_M)",
-            sizeLabel = "~9.0 GB",
-            note = "Maximum quality for 16 GB RAM (slower, high RAM usage)",
+            name = "Qwen 2.5 14B Instruct",
+            sizeLabel = "8.37 GB",
+            note = "Max quality • Slower, close background apps (16 GB+ RAM)",
             fileName = "Qwen2.5-14B-Instruct-Q4_K_M.gguf",
             url = "https://huggingface.co/bartowski/Qwen2.5-14B-Instruct-GGUF/resolve/main/Qwen2.5-14B-Instruct-Q4_K_M.gguf"
         )
@@ -155,7 +236,7 @@ object ModelManager {
                     instanceFollowRedirects = false
                     connectTimeout = 20_000
                     readTimeout = 60_000
-                    setRequestProperty("User-Agent", "FahmLLM-Android/1.0")
+                    setRequestProperty("User-Agent", "FahmLLM-Android/2.5")
                     if (existingBytes > 0) {
                         setRequestProperty("Range", "bytes=$existingBytes-")
                     }

@@ -44,16 +44,26 @@
 2. Install on your `arm64-v8a` Android device (allow installing from your browser/file manager).
 3. Open **Models** → download a curated `.gguf` model (resumable HTTPS) or import one from phone storage → tap **Load** and chat offline.
 
-## Recommended Models (16 GB RAM, e.g. Snapdragon 8 Gen 5)
-| Model | Size | Best For |
-| --- | --- | --- |
-| `Llama 3.2 3B Instruct (Q4_K_M)` | ~1.9 GB | Fastest replies & quick tests |
-| `Qwen 2.5 3B Instruct (Q4_K_M)` | ~1.8 GB | Fast Bengali & English chat |
-| `Qwen 2.5 7B Instruct (Q4_K_M)` | ~4.4 GB | Best daily balance (Bengali + coding) |
-| `DeepSeek-R1 Distill Qwen 7B (Q4_K_M)` | ~4.4 GB | Math & step-by-step reasoning |
-| `Qwen 2.5 14B Instruct (Q4_K_M)` | ~8.4 GB | Highest quality (uses more RAM) |
+## Supported Local Models (`Q4_K_M` GGUF)
+All 15 built-in presets are free, non-gated, single-file `.gguf` downloads from Hugging Face (verified reachable). Any other single-file `.gguf` model can also be added via **Custom Hugging Face URL** or local import.
 
-Any single-file `.gguf` model can also be downloaded via **Custom Hugging Face URL** or imported locally.
+| Model | Size | RAM | Best For |
+| --- | --- | --- | --- |
+| `Llama 3.2 1B Instruct` | 0.75 GB | 6 GB | Ultra-fast English chat & low-RAM phones |
+| `Qwen 2.5 1.5B Instruct` | 0.92 GB | 6 GB | Fast basic Bengali & English |
+| `Qwen 2.5 3B Instruct` | 1.80 GB | 6–8 GB | Fast daily Bengali & English chat |
+| `Llama 3.2 3B Instruct` | 1.88 GB | 6–8 GB | Light English chat & summaries |
+| `Phi-4 Mini Instruct` | 2.32 GB | 8 GB+ | Strong math, logic & concise coding |
+| `Gemma 3 4B Instruct` | 2.32 GB | 8 GB+ | Natural writing, Q&A & multilingual |
+| `Qwen 3 4B` | 2.33 GB | 8 GB+ | Next-gen compact chat + `<think>` reasoning |
+| `Qwen 2.5 7B Instruct` | 4.36 GB | 12–16 GB | Best balance for Bengali & daily chat |
+| `Qwen 2.5 Coder 7B Instruct` | 4.36 GB | 12–16 GB | **Best offline coding & debugging** |
+| `DeepSeek-R1 Qwen 7B` | 4.36 GB | 12–16 GB | Step-by-step math & reasoning (`<think>`) |
+| `Llama 3.1 8B Instruct` | 4.58 GB | 12–16 GB | Strong English writing & instructions |
+| `DeepSeek-R1 Llama 8B` | 4.58 GB | 12–16 GB | Strong English logic & problem solving |
+| `Qwen 3 8B` | 4.68 GB | 12–16 GB | **Best all-rounder** (chat, Bengali & `<think>`) |
+| `Gemma 3 12B Instruct` | 6.80 GB | 16 GB+ | High-quality writing & multilingual |
+| `Qwen 2.5 14B Instruct` | 8.37 GB | 16 GB+ | Highest quality (close background apps first) |
 
 ## Note on Images
 Camera and Photos attachments currently attach image filenames as placeholders because the bundled preset models are text-only GGUFs. Adding offline OCR (text extraction) or vision (`mmproj`) support is planned for a future update.
