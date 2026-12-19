@@ -76,6 +76,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Mic
@@ -155,7 +156,7 @@ import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 
-private const val APP_VERSION = "2.0.0"
+private const val APP_VERSION = "2.1.0"
 private const val GITHUB_REPO_URL = "https://github.com/fahm-codes/fahm-llm"
 
 private val StatusGreenDark = Color(0xFF4ADE80)
@@ -1004,6 +1005,15 @@ private fun FahmLlmApp(isDark: Boolean) {
                             messages = messages,
                             hasLoadedModel = loadedModelPath != null,
                             modelLabel = shortModelName(loadedModelPath),
+                            localModels = localModels,
+                            loadedModelPath = loadedModelPath,
+                            plugins = plugins,
+                            onTogglePlugin = { id ->
+                                plugins = plugins.map { if (it.id == id) it.copy(enabled = !it.enabled) else it }
+                                AppPrefs.savePlugins(context, plugins)
+                            },
+                            onOpenPlugins = { navigateTo(AppPage.PLUGINS) },
+                            onSelectModel = { loadModelFile(it, switchToChat = false) },
                             isGenerating = isGenerating,
                             showSplash = showSplash,
                             welcomeAnimPlayed = welcomeAnimPlayed,
@@ -1372,6 +1382,12 @@ private fun ChatScreen(
     messages: List<ChatMessage>,
     hasLoadedModel: Boolean,
     modelLabel: String,
+    localModels: List<LocalModelFile>,
+    loadedModelPath: String?,
+    plugins: List<PluginItem>,
+    onTogglePlugin: (String) -> Unit,
+    onOpenPlugins: () -> Unit,
+    onSelectModel: (File) -> Unit,
     isGenerating: Boolean,
     showSplash: Boolean,
     welcomeAnimPlayed: Boolean,
@@ -1393,6 +1409,9 @@ private fun ChatScreen(
     onStop: () -> Unit,
     onCopy: (String) -> Unit
 ) {
+    var connectorMenuOpen by remember { mutableStateOf(false) }
+    var modelMenuOpen by remember { mutableStateOf(false) }
+    val anyOnlineConnectorOn = plugins.any { it.isOnline && it.enabled }
     val listState = rememberLazyListState()
     LaunchedEffect(messages.size, messages.lastOrNull()?.content?.length) {
         if (messages.isNotEmpty()) listState.scrollToItem(messages.lastIndex)
@@ -1619,34 +1638,23 @@ private fun ChatScreen(
                 }
             }
 
-            // Floating Kimi-style pill composer
+            // Two-row Kimi/DeepSeek-style floating composer card
             val plusRotation by animateFloatAsState(
                 targetValue = if (attachMenuOpen) 45f else 0f,
                 animationSpec = tween(260, easing = MatteEase),
                 label = "plusRot"
             )
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(28.dp))
+                        .clip(RoundedCornerShape(24.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(28.dp))
-                        .padding(horizontal = 6.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
+                        .padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 8.dp)
                 ) {
-                    IconButton(
-                        onClick = { onToggleAttachMenu(!attachMenuOpen) },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = "Attach",
-                            modifier = Modifier.size(20.dp).rotate(plusRotation)
-                        )
-                    }
-
-                    Box(modifier = Modifier.weight(1f).padding(horizontal = 4.dp)) {
+                    // Row 1: spacious text input
+                    Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 2.dp)) {
                         if (composerText.isEmpty()) {
                             Text(
                                 "Ask anything offline…",
@@ -1664,41 +1672,136 @@ private fun ChatScreen(
                         )
                     }
 
-                    if (isGenerating) {
+                    Spacer(Modifier.height(10.dp))
+
+                    // Row 2: [+] [Connector]          [Model ▾] [Mic] [Voice / ↑]
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(
+                            onClick = {
+                                connectorMenuOpen = false
+                                modelMenuOpen = false
+                                onToggleAttachMenu(!attachMenuOpen)
+                            },
+                            modifier = Modifier.size(34.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Add,
+                                contentDescription = "Attach",
+                                modifier = Modifier.size(20.dp).rotate(plusRotation)
+                            )
+                        }
+
                         Box(
                             modifier = Modifier
-                                .size(36.dp)
+                                .size(34.dp)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary)
-                                .clickable { onStop() },
+                                .clickable {
+                                    onToggleAttachMenu(false)
+                                    modelMenuOpen = false
+                                    connectorMenuOpen = !connectorMenuOpen
+                                },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Default.Stop, contentDescription = "Stop", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
+                            Icon(
+                                Icons.Default.Hub,
+                                contentDescription = "Connectors",
+                                tint = if (anyOnlineConnectorOn) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            if (anyOnlineConnectorOn) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(top = 6.dp, end = 6.dp)
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(StatusGreenDark)
+                                )
+                            }
                         }
-                    } else if (composerText.isNotBlank()) {
-                        Box(
+
+                        Spacer(Modifier.weight(1f))
+
+                        // Inline model switcher pill
+                        Row(
                             modifier = Modifier
-                                .size(36.dp)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary)
-                                .clickable { onSend(composerText) },
-                            contentAlignment = Alignment.Center
+                                .clickable {
+                                    onToggleAttachMenu(false)
+                                    connectorMenuOpen = false
+                                    modelMenuOpen = !modelMenuOpen
+                                }
+                                .padding(horizontal = 8.dp, vertical = 6.dp)
+                                .widthIn(max = 148.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            Icon(Icons.Default.ArrowUpward, contentDescription = "Send", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(if (hasLoadedModel) StatusGreenDark else MaterialTheme.colorScheme.onSurfaceVariant)
+                            )
+                            Text(
+                                text = modelLabel,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            Icon(
+                                Icons.Default.ArrowDropDown,
+                                contentDescription = "Switch model",
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
-                    } else {
-                        IconButton(onClick = onMicClick, modifier = Modifier.size(34.dp)) {
-                            Icon(Icons.Default.Mic, contentDescription = "Voice input", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(19.dp))
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary)
-                                .clickable { onVoiceCallClick() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Default.GraphicEq, contentDescription = "Voice Call Chat", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
+
+                        if (isGenerating) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary)
+                                    .clickable { onStop() },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Default.Stop, contentDescription = "Stop", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(17.dp))
+                            }
+                        } else if (composerText.isNotBlank()) {
+                            IconButton(onClick = onMicClick, modifier = Modifier.size(32.dp)) {
+                                Icon(Icons.Default.Mic, contentDescription = "Voice input", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                            }
+                            Spacer(Modifier.width(2.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary)
+                                    .clickable { onSend(composerText) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Default.ArrowUpward, contentDescription = "Send", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(17.dp))
+                            }
+                        } else {
+                            IconButton(onClick = onMicClick, modifier = Modifier.size(32.dp)) {
+                                Icon(Icons.Default.Mic, contentDescription = "Voice input", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                            }
+                            Spacer(Modifier.width(2.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary)
+                                    .clickable { onVoiceCallClick() },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Default.GraphicEq, contentDescription = "Voice Call Chat", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(17.dp))
+                            }
                         }
                     }
                 }
@@ -1712,25 +1815,27 @@ private fun ChatScreen(
             }
         }
 
-        // Tap-outside backdrop for floating + menu
-        if (attachMenuOpen) {
+        // Tap-outside backdrop for floating popovers (+, Connectors, Model switcher)
+        if (attachMenuOpen || connectorMenuOpen || modelMenuOpen) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                         onToggleAttachMenu(false)
+                        connectorMenuOpen = false
+                        modelMenuOpen = false
                     }
             )
         }
 
-        // Sleek floating anchored + popover (no nested boxes!)
+        // Sleek floating anchored + popover
         AnimatedVisibility(
             visible = attachMenuOpen,
             enter = fadeIn(tween(180)) + scaleIn(tween(240, easing = MatteEase), initialScale = 0.9f, transformOrigin = TransformOrigin(0.08f, 1f)) + slideInVertically(tween(240, easing = MatteEase)) { 18 },
             exit = fadeOut(tween(140)) + scaleOut(tween(160), targetScale = 0.94f, transformOrigin = TransformOrigin(0.08f, 1f)),
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(start = 14.dp, bottom = 78.dp)
+                .padding(start = 14.dp, bottom = 114.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -1745,6 +1850,150 @@ private fun ChatScreen(
                 AttachMenuRow(Icons.Default.Description, "Local File", "Docs, code or text", onPickFile)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                 AttachMenuRow(Icons.Default.MenuBook, "Notebook", "Attach a saved note", onOpenNotebook)
+            }
+        }
+
+        // Quick Connectors / Plugins popover anchored near connector icon
+        AnimatedVisibility(
+            visible = connectorMenuOpen,
+            enter = fadeIn(tween(180)) + scaleIn(tween(240, easing = MatteEase), initialScale = 0.9f, transformOrigin = TransformOrigin(0.22f, 1f)) + slideInVertically(tween(240, easing = MatteEase)) { 18 },
+            exit = fadeOut(tween(140)) + scaleOut(tween(160), targetScale = 0.94f, transformOrigin = TransformOrigin(0.22f, 1f)),
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 14.dp, bottom = 114.dp)
+        ) {
+            val quickIds = setOf("github_lookup", "web_search", "wikipedia", "weather", "smart_calc", "bengali_translator")
+            Column(
+                modifier = Modifier
+                    .width(256.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(18.dp))
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    "CONNECTORS & TOOLS",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
+                )
+                plugins.filter { it.id in quickIds }.forEach { pl ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onTogglePlugin(pl.id) }
+                            .padding(horizontal = 6.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(pl.name, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(if (pl.isOnline) "Online • auto-fallback" else "Offline", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text(
+                            if (pl.enabled) "On" else "Off",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (pl.enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(if (pl.enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+                                .padding(horizontal = 9.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(vertical = 4.dp))
+                Text(
+                    "All plugins →",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable {
+                            connectorMenuOpen = false
+                            onOpenPlugins()
+                        }
+                        .padding(horizontal = 6.dp, vertical = 6.dp)
+                )
+            }
+        }
+
+        // Quick inline Model Switcher popover anchored right above model selector
+        AnimatedVisibility(
+            visible = modelMenuOpen,
+            enter = fadeIn(tween(180)) + scaleIn(tween(240, easing = MatteEase), initialScale = 0.9f, transformOrigin = TransformOrigin(0.85f, 1f)) + slideInVertically(tween(240, easing = MatteEase)) { 18 },
+            exit = fadeOut(tween(140)) + scaleOut(tween(160), targetScale = 0.94f, transformOrigin = TransformOrigin(0.85f, 1f)),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 14.dp, bottom = 114.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .width(248.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(18.dp))
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    "SWITCH MODEL",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
+                )
+                if (localModels.isEmpty()) {
+                    Text(
+                        "No local models installed",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp)
+                    )
+                } else {
+                    localModels.forEach { m ->
+                        val active = loadedModelPath == m.file.absolutePath
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (active) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
+                                .clickable {
+                                    modelMenuOpen = false
+                                    if (!active) onSelectModel(m.file)
+                                }
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(if (active) StatusGreenDark else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(shortModelName(m.name), fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(ModelManager.formatSize(m.sizeBytes), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(vertical = 4.dp))
+                Text(
+                    "Manage / download models →",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable {
+                            modelMenuOpen = false
+                            onOpenModels()
+                        }
+                        .padding(horizontal = 6.dp, vertical = 6.dp)
+                )
             }
         }
     }
