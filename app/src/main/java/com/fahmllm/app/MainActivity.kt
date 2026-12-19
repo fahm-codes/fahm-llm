@@ -15,6 +15,7 @@ import android.os.StatFs
 import android.provider.OpenableColumns
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.PickVisualMediaRequest
@@ -167,7 +168,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 import org.json.JSONObject
 
-private const val APP_VERSION = "2.5.0"
+private const val APP_VERSION = "2.5.1"
 private const val GITHUB_REPO_URL = "https://github.com/fahm-codes/fahm-llm"
 
 private val StatusGreenDark = Color(0xFF4ADE80)
@@ -447,6 +448,7 @@ private fun FahmLlmApp(
     // Composer & overlays
     var composerText by remember { mutableStateOf("") }
     var attachMenuOpen by remember { mutableStateOf(false) }
+    var connectorMenuOpen by remember { mutableStateOf(false) }
     val pendingAttachments = remember { mutableStateListOf<AttachmentItem>() }
     var showNotebookModal by remember { mutableStateOf(false) }
     var showVoiceCall by remember { mutableStateOf(false) }
@@ -942,6 +944,25 @@ private fun FahmLlmApp(
         AppPage.CHAT -> projects.firstOrNull { it.id == activeProjectId }?.name ?: shortModelName(loadedModelPath)
     }
 
+    // Handle Android system Back button/gesture properly instead of exiting from sub-pages.
+    BackHandler(
+        enabled = showVoiceCall || showNotebookModal || attachMenuOpen || connectorMenuOpen ||
+            drawerState.isOpen || currentPage != AppPage.CHAT
+    ) {
+        when {
+            showVoiceCall -> {
+                showVoiceCall = false
+                voiceManager.stopListening()
+                voiceManager.stopSpeaking()
+            }
+            showNotebookModal -> showNotebookModal = false
+            attachMenuOpen -> attachMenuOpen = false
+            connectorMenuOpen -> connectorMenuOpen = false
+            drawerState.isOpen -> scope.launch { drawerState.close() }
+            currentPage != AppPage.CHAT -> currentPage = AppPage.CHAT
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         ModalNavigationDrawer(
             drawerState = drawerState,
@@ -1263,6 +1284,8 @@ private fun FahmLlmApp(
                             onComposerChange = { composerText = it },
                             attachMenuOpen = attachMenuOpen,
                             onToggleAttachMenu = { attachMenuOpen = it },
+                            connectorMenuOpen = connectorMenuOpen,
+                            onToggleConnectorMenu = { connectorMenuOpen = it },
                             pendingAttachments = pendingAttachments,
                             onRemoveAttachment = { idx ->
                                 if (idx in pendingAttachments.indices) pendingAttachments.removeAt(idx)
@@ -1678,6 +1701,8 @@ private fun ChatScreen(
     onComposerChange: (String) -> Unit,
     attachMenuOpen: Boolean,
     onToggleAttachMenu: (Boolean) -> Unit,
+    connectorMenuOpen: Boolean,
+    onToggleConnectorMenu: (Boolean) -> Unit,
     pendingAttachments: List<AttachmentItem>,
     onRemoveAttachment: (Int) -> Unit,
     onPickCamera: () -> Unit,
@@ -1691,7 +1716,6 @@ private fun ChatScreen(
     onStop: () -> Unit,
     onCopy: (String) -> Unit
 ) {
-    var connectorMenuOpen by remember { mutableStateOf(false) }
     val anyOnlineConnectorOn = plugins.any { it.isOnline && it.enabled }
     val listState = rememberLazyListState()
     LaunchedEffect(messages.size, messages.lastOrNull()?.content?.length) {
@@ -1962,7 +1986,7 @@ private fun ChatScreen(
                     ) {
                         IconButton(
                             onClick = {
-                                connectorMenuOpen = false
+                                onToggleConnectorMenu(false)
                                 onToggleAttachMenu(!attachMenuOpen)
                             },
                             modifier = Modifier.size(34.dp)
@@ -1981,7 +2005,7 @@ private fun ChatScreen(
                                 .clip(CircleShape)
                                 .clickable {
                                     onToggleAttachMenu(false)
-                                    connectorMenuOpen = !connectorMenuOpen
+                                    onToggleConnectorMenu(!connectorMenuOpen)
                                 },
                             contentAlignment = Alignment.Center
                         ) {
@@ -2066,7 +2090,7 @@ private fun ChatScreen(
                     .fillMaxSize()
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                         onToggleAttachMenu(false)
-                        connectorMenuOpen = false
+                        onToggleConnectorMenu(false)
                     }
             )
         }
@@ -2155,7 +2179,7 @@ private fun ChatScreen(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(10.dp))
                         .clickable {
-                            connectorMenuOpen = false
+                            onToggleConnectorMenu(false)
                             onOpenPlugins()
                         }
                         .padding(horizontal = 6.dp, vertical = 6.dp)
