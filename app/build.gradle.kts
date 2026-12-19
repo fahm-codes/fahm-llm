@@ -44,12 +44,32 @@ android {
         }
     }
 
+    signingConfigs {
+        create("persistent") {
+            val ksPath = System.getenv("KEYSTORE_PATH")
+            if (!ksPath.isNullOrBlank() && file(ksPath).exists()) {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
+        val ksPath = System.getenv("KEYSTORE_PATH")
+        val hasPersistentKey = !ksPath.isNullOrBlank() && file(ksPath).exists()
         debug {
             isMinifyEnabled = false
+            if (hasPersistentKey) {
+                signingConfig = signingConfigs.getByName("persistent")
+            }
         }
         release {
             isMinifyEnabled = false
+            if (hasPersistentKey) {
+                signingConfig = signingConfigs.getByName("persistent")
+            }
         }
     }
 
