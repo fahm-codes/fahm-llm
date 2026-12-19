@@ -49,21 +49,30 @@ for _d in (APPDATA_DIR, MODELS_DIR, ENGINE_DIR):
 
 
 MODEL_PRESETS = [
-    {"id": "llama32-1b", "name": "Llama 3.2 1B Instruct", "sizeLabel": "0.75 GB", "note": "Ultra-light • Fastest English chat", "fileName": "Llama-3.2-1B-Instruct-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF/resolve/main/Llama-3.2-1B-Instruct-Q4_K_M.gguf"},
-    {"id": "qwen25-15b", "name": "Qwen 2.5 1.5B Instruct", "sizeLabel": "0.92 GB", "note": "Ultra-light • Fast basic Bengali & English", "fileName": "Qwen2.5-1.5B-Instruct-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf"},
-    {"id": "qwen25-3b", "name": "Qwen 2.5 3B Instruct", "sizeLabel": "1.80 GB", "note": "Daily fast • Good Bengali & English", "fileName": "Qwen2.5-3B-Instruct-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/Qwen2.5-3B-Instruct-GGUF/resolve/main/Qwen2.5-3B-Instruct-Q4_K_M.gguf"},
-    {"id": "llama32-3b", "name": "Llama 3.2 3B Instruct", "sizeLabel": "1.88 GB", "note": "Daily fast • Light English chat & summaries", "fileName": "Llama-3.2-3B-Instruct-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF/resolve/main/Llama-3.2-3B-Instruct-Q4_K_M.gguf"},
-    {"id": "phi4-mini", "name": "Phi-4 Mini Instruct", "sizeLabel": "2.32 GB", "note": "Compact • Strong math, logic & coding", "fileName": "microsoft_Phi-4-mini-instruct-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/microsoft_Phi-4-mini-instruct-GGUF/resolve/main/microsoft_Phi-4-mini-instruct-Q4_K_M.gguf"},
-    {"id": "gemma3-4b", "name": "Gemma 3 4B Instruct", "sizeLabel": "2.32 GB", "note": "Compact • Natural writing & multilingual", "fileName": "google_gemma-3-4b-it-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/google_gemma-3-4b-it-GGUF/resolve/main/google_gemma-3-4b-it-Q4_K_M.gguf"},
-    {"id": "qwen3-4b", "name": "Qwen 3 4B", "sizeLabel": "2.33 GB", "note": "Compact next-gen • Chat + <think> reasoning", "fileName": "Qwen_Qwen3-4B-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/Qwen_Qwen3-4B-GGUF/resolve/main/Qwen_Qwen3-4B-Q4_K_M.gguf"},
-    {"id": "qwen25-7b", "name": "Qwen 2.5 7B Instruct", "sizeLabel": "4.36 GB", "note": "Best balance • Bengali & daily chat", "fileName": "Qwen2.5-7B-Instruct-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf"},
-    {"id": "qwen25-coder-7b", "name": "Qwen 2.5 Coder 7B Instruct", "sizeLabel": "4.36 GB", "note": "Coding specialist • Best offline code", "fileName": "Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/Qwen2.5-Coder-7B-Instruct-GGUF/resolve/main/Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf"},
-    {"id": "deepseek-r1-7b", "name": "DeepSeek-R1 Qwen 7B", "sizeLabel": "4.36 GB", "note": "Reasoning • Step-by-step math (<think>)", "fileName": "DeepSeek-R1-Distill-Qwen-7B-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/DeepSeek-R1-Distill-Qwen-7B-GGUF/resolve/main/DeepSeek-R1-Distill-Qwen-7B-Q4_K_M.gguf"},
-    {"id": "llama31-8b", "name": "Llama 3.1 8B Instruct", "sizeLabel": "4.58 GB", "note": "English flagship • Strong writing", "fileName": "Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/Meta-Llama-3.1-8B-Instruct-GGUF/resolve/main/Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf"},
-    {"id": "deepseek-r1-8b", "name": "DeepSeek-R1 Llama 8B", "sizeLabel": "4.58 GB", "note": "Reasoning • Strong English logic", "fileName": "DeepSeek-R1-Distill-Llama-8B-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/DeepSeek-R1-Distill-Llama-8B-GGUF/resolve/main/DeepSeek-R1-Distill-Llama-8B-Q4_K_M.gguf"},
-    {"id": "qwen3-8b", "name": "Qwen 3 8B", "sizeLabel": "4.68 GB", "note": "Best all-rounder • Chat, Bengali & <think>", "fileName": "Qwen_Qwen3-8B-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/Qwen_Qwen3-8B-GGUF/resolve/main/Qwen_Qwen3-8B-Q4_K_M.gguf"},
-    {"id": "gemma3-12b", "name": "Gemma 3 12B Instruct", "sizeLabel": "6.80 GB", "note": "High quality • Rich writing & multilingual", "fileName": "google_gemma-3-12b-it-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/google_gemma-3-12b-it-GGUF/resolve/main/google_gemma-3-12b-it-Q4_K_M.gguf"},
-    {"id": "qwen25-14b", "name": "Qwen 2.5 14B Instruct", "sizeLabel": "8.37 GB", "note": "Max quality • Best on 16+ GB RAM / GPU", "fileName": "Qwen2.5-14B-Instruct-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/Qwen2.5-14B-Instruct-GGUF/resolve/main/Qwen2.5-14B-Instruct-Q4_K_M.gguf"},
+    # Laptop (8 GB RAM)
+    {"id": "qwen25-3b", "tier": "Laptop", "ram": "8 GB RAM", "name": "Qwen 2.5 3B Instruct", "sizeLabel": "1.80 GB", "note": "Ultra-fast laptop • Good Bengali & English", "fileName": "Qwen2.5-3B-Instruct-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/Qwen2.5-3B-Instruct-GGUF/resolve/main/Qwen2.5-3B-Instruct-Q4_K_M.gguf"},
+    {"id": "phi4-mini", "tier": "Laptop", "ram": "8 GB RAM", "name": "Phi-4 Mini Instruct", "sizeLabel": "2.32 GB", "note": "Compact • Strong math, logic & coding", "fileName": "microsoft_Phi-4-mini-instruct-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/microsoft_Phi-4-mini-instruct-GGUF/resolve/main/microsoft_Phi-4-mini-instruct-Q4_K_M.gguf"},
+    {"id": "gemma3-4b", "tier": "Laptop", "ram": "8 GB RAM", "name": "Gemma 3 4B Instruct", "sizeLabel": "2.32 GB", "note": "Compact • Natural writing & multilingual", "fileName": "google_gemma-3-4b-it-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/google_gemma-3-4b-it-GGUF/resolve/main/google_gemma-3-4b-it-Q4_K_M.gguf"},
+    {"id": "qwen3-4b", "tier": "Laptop", "ram": "8 GB RAM", "name": "Qwen 3 4B", "sizeLabel": "2.33 GB", "note": "Next-gen compact • Chat + <think> reasoning", "fileName": "Qwen_Qwen3-4B-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/Qwen_Qwen3-4B-GGUF/resolve/main/Qwen_Qwen3-4B-Q4_K_M.gguf"},
+    {"id": "qwen25-coder-7b", "tier": "Laptop", "ram": "8–12 GB RAM", "name": "Qwen 2.5 Coder 7B Instruct", "sizeLabel": "4.36 GB", "note": "Laptop coding specialist • Offline code", "fileName": "Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/Qwen2.5-Coder-7B-Instruct-GGUF/resolve/main/Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf"},
+    # Desktop (16 GB RAM)
+    {"id": "qwen25-7b", "tier": "Desktop", "ram": "16 GB RAM", "name": "Qwen 2.5 7B Instruct", "sizeLabel": "4.36 GB", "note": "Fast daily • Bengali & English chat", "fileName": "Qwen2.5-7B-Instruct-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf"},
+    {"id": "deepseek-r1-7b", "tier": "Desktop", "ram": "16 GB RAM", "name": "DeepSeek-R1 Qwen 7B", "sizeLabel": "4.36 GB", "note": "Fast reasoning • Step-by-step math (<think>)", "fileName": "DeepSeek-R1-Distill-Qwen-7B-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/DeepSeek-R1-Distill-Qwen-7B-GGUF/resolve/main/DeepSeek-R1-Distill-Qwen-7B-Q4_K_M.gguf"},
+    {"id": "llama31-8b", "tier": "Desktop", "ram": "16 GB RAM", "name": "Llama 3.1 8B Instruct", "sizeLabel": "4.58 GB", "note": "English flagship • Strong writing", "fileName": "Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/Meta-Llama-3.1-8B-Instruct-GGUF/resolve/main/Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf"},
+    {"id": "qwen3-8b", "tier": "Desktop", "ram": "16 GB RAM", "name": "Qwen 3 8B", "sizeLabel": "4.68 GB", "note": "Balanced all-rounder • Bengali & <think>", "fileName": "Qwen_Qwen3-8B-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/Qwen_Qwen3-8B-GGUF/resolve/main/Qwen_Qwen3-8B-Q4_K_M.gguf"},
+    {"id": "gemma3-12b", "tier": "Desktop", "ram": "16 GB RAM", "name": "Gemma 3 12B Instruct", "sizeLabel": "6.80 GB", "note": "High quality • Rich writing & multilingual", "fileName": "google_gemma-3-12b-it-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/google_gemma-3-12b-it-GGUF/resolve/main/google_gemma-3-12b-it-Q4_K_M.gguf"},
+    {"id": "qwen25-14b", "tier": "Desktop", "ram": "16 GB+ RAM", "name": "Qwen 2.5 14B Instruct", "sizeLabel": "8.37 GB", "note": "Desktop daily • Strong Bengali & chat", "fileName": "Qwen2.5-14B-Instruct-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/Qwen2.5-14B-Instruct-GGUF/resolve/main/Qwen2.5-14B-Instruct-Q4_K_M.gguf"},
+    {"id": "qwen25-coder-14b", "tier": "Desktop", "ram": "16 GB+ RAM", "name": "Qwen 2.5 Coder 14B Instruct", "sizeLabel": "8.37 GB", "note": "Best 16 GB PC coding & debugging", "fileName": "Qwen2.5-Coder-14B-Instruct-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/Qwen2.5-Coder-14B-Instruct-GGUF/resolve/main/Qwen2.5-Coder-14B-Instruct-Q4_K_M.gguf"},
+    {"id": "deepseek-r1-14b", "tier": "Desktop", "ram": "16 GB+ RAM", "name": "DeepSeek-R1 Qwen 14B", "sizeLabel": "8.37 GB", "note": "Deep PC math & reasoning (<think>)", "fileName": "DeepSeek-R1-Distill-Qwen-14B-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/DeepSeek-R1-Distill-Qwen-14B-GGUF/resolve/main/DeepSeek-R1-Distill-Qwen-14B-Q4_K_M.gguf"},
+    {"id": "qwen3-14b", "tier": "Desktop", "ram": "16 GB+ RAM", "name": "Qwen 3 14B", "sizeLabel": "8.38 GB", "note": "Best 16 GB all-rounder • Bengali & <think>", "fileName": "Qwen_Qwen3-14B-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/Qwen_Qwen3-14B-GGUF/resolve/main/Qwen_Qwen3-14B-Q4_K_M.gguf"},
+    {"id": "phi4-14b", "tier": "Desktop", "ram": "16 GB+ RAM", "name": "Phi-4 14B", "sizeLabel": "8.43 GB", "note": "Microsoft flagship • Logic, math & code", "fileName": "phi-4-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/phi-4-GGUF/resolve/main/phi-4-Q4_K_M.gguf"},
+    # Workstation (24–32 GB+ RAM / GPU)
+    {"id": "mistral-small-24b", "tier": "Workstation", "ram": "24 GB+ RAM", "name": "Mistral Small 24B Instruct", "sizeLabel": "13.35 GB", "note": "Flagship writing & complex instructions", "fileName": "Mistral-Small-24B-Instruct-2501-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/Mistral-Small-24B-Instruct-2501-GGUF/resolve/main/Mistral-Small-24B-Instruct-2501-Q4_K_M.gguf"},
+    {"id": "gemma3-27b", "tier": "Workstation", "ram": "24–32 GB RAM", "name": "Gemma 3 27B Instruct", "sizeLabel": "15.41 GB", "note": "Strongest multilingual & creative writing", "fileName": "google_gemma-3-27b-it-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/google_gemma-3-27b-it-GGUF/resolve/main/google_gemma-3-27b-it-Q4_K_M.gguf"},
+    {"id": "qwen3-32b", "tier": "Workstation", "ram": "32 GB+ RAM", "name": "Qwen 3 32B", "sizeLabel": "18.40 GB", "note": "Pro PC all-rounder • Bengali & <think>", "fileName": "Qwen_Qwen3-32B-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/Qwen_Qwen3-32B-GGUF/resolve/main/Qwen_Qwen3-32B-Q4_K_M.gguf"},
+    {"id": "qwen25-32b", "tier": "Workstation", "ram": "32 GB+ RAM", "name": "Qwen 2.5 32B Instruct", "sizeLabel": "18.49 GB", "note": "Heavyweight Bengali & general chat", "fileName": "Qwen2.5-32B-Instruct-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/Qwen2.5-32B-Instruct-GGUF/resolve/main/Qwen2.5-32B-Instruct-Q4_K_M.gguf"},
+    {"id": "qwen25-coder-32b", "tier": "Workstation", "ram": "32 GB+ RAM", "name": "Qwen 2.5 Coder 32B Instruct", "sizeLabel": "18.49 GB", "note": "Pro coding workstation • Near-cloud code", "fileName": "Qwen2.5-Coder-32B-Instruct-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/Qwen2.5-Coder-32B-Instruct-GGUF/resolve/main/Qwen2.5-Coder-32B-Instruct-Q4_K_M.gguf"},
+    {"id": "deepseek-r1-32b", "tier": "Workstation", "ram": "32 GB+ RAM", "name": "DeepSeek-R1 Qwen 32B", "sizeLabel": "18.49 GB", "note": "Pro reasoning workstation (<think>)", "fileName": "DeepSeek-R1-Distill-Qwen-32B-Q4_K_M.gguf", "url": "https://huggingface.co/bartowski/DeepSeek-R1-Distill-Qwen-32B-GGUF/resolve/main/DeepSeek-R1-Distill-Qwen-32B-Q4_K_M.gguf"},
 ]
 
 DEFAULT_PLUGINS = [
@@ -638,6 +647,25 @@ class DesktopAPI:
 
         threading.Thread(target=_work, daemon=True).start()
         return {"ok": True}
+
+    def test_api_connection(self, base_url: str, api_key: str) -> dict:
+        url = (base_url or "").strip().rstrip("/")
+        if not url.startswith(("https://", "http://")):
+            return {"ok": False, "error": "Base URL must start with https:// or http://", "models": []}
+        headers = {"User-Agent": f"FahmLLM-Desktop/{APP_VERSION}", "Accept": "application/json"}
+        if (api_key or "").strip():
+            headers["Authorization"] = f"Bearer {api_key.strip()}"
+        try:
+            req = urllib.request.Request(f"{url}/models", headers=headers, method="GET")
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                raw_list = data.get("data", []) if isinstance(data, dict) else []
+                ids = [str(m["id"]) for m in raw_list if isinstance(m, dict) and m.get("id")]
+                return {"ok": True, "models": ids[:30], "count": len(ids), "message": f"Connected ({len(ids)} models available)"}
+        except urllib.error.HTTPError as e:
+            return {"ok": False, "error": f"HTTP {e.code}: {e.reason}", "models": []}
+        except Exception as e:
+            return {"ok": False, "error": str(e), "models": []}
 
     def check_updates(self) -> dict:
         try:

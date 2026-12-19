@@ -228,7 +228,8 @@
         <button class="sb-item" onclick="go('plugins')"><span>Plugins</span><span id="sbPlugCount" class="sb-badge">0</span></button>
         <button class="sb-item" onclick="go('tasks')"><span>Task Center</span><span id="sbTaskCount" class="sb-badge">0</span></button>
         <button class="sb-item" onclick="go('projects')"><span>Projects</span><span id="sbProjCount" class="sb-badge">0</span></button>
-        <button class="sb-item" onclick="go('models')"><span>Models</span><span id="sbModelCount" class="sb-badge">0</span></button>
+        <button class="sb-item" onclick="go('models')"><span>Models (PC)</span><span id="sbModelCount" class="sb-badge">0</span></button>
+        <button class="sb-item" onclick="modelsTab='api'; go('models')"><span>API Key (Cloud)</span><span id="sbApiBadge" class="sb-badge">Off</span></button>
         <button class="sb-item" onclick="go('settings')"><span>Settings</span></button>
         <button class="sb-item" onclick="go('feedback')"><span>Feedback / Report Bug</span></button>
         <button class="sb-item" onclick="toggleSidebar(false); openModal('supportModal')"><span>Buy a Coffee</span></button>
@@ -301,6 +302,15 @@
     let dlPoll = null;
     let welcomePlayed = false;
     let composerVal = "";
+    let modelsTab = "local";
+    let modelTierFilter = "All";
+    let apiKeyVisible = false;
+    let apiTestModels = [];
+    let apiTestMsg = "";
+
+    const isLocalHostUrl = u => /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/i.test((u || "").trim());
+    const isApiReady = () => state.settings.mode === "api" && !!state.settings.apiBaseUrl && (!!state.settings.apiKey || isLocalHostUrl(state.settings.apiBaseUrl));
+    const isModelReady = () => state.settings.mode === "api" ? isApiReady() : !!boot.loadedModel;
 
     const quickSuggestions = [
       { label: "Coding Help", sub: "কোডিং সাহায্য", prompt: "Write a clean Python function to reverse a string and explain it." },
@@ -399,16 +409,18 @@
       document.getElementById("sbModelCount").textContent = boot.models.length;
       const isApi = state.settings.mode === "api";
       document.getElementById("sbModeTag").textContent = isApi ? "Cloud API" : "Offline";
+      const apiBadge = document.getElementById("sbApiBadge");
+      if (apiBadge) apiBadge.textContent = isApi ? "On" : "Off";
       const activeLabel = isApi ? (state.settings.apiModel || "API Model") : shortName(boot.loadedModel);
       document.getElementById("sbActiveModel").textContent = activeLabel;
 
       const dot = document.getElementById("tbDot");
       const title = document.getElementById("tbTitle");
-      const names = { models: "Models", plugins: "Plugins", tasks: "Task Center", projects: "Projects", history: "Chat History", settings: "Settings", profile: "Profile", feedback: "Developer Request" };
+      const names = { models: modelsTab === "api" ? "API Key & Cloud" : "PC Models", plugins: "Plugins", tasks: "Task Center", projects: "Projects", history: "Chat History", settings: "Settings", profile: "Profile", feedback: "Developer Request" };
       if (page === "chat") {
         const proj = state.projects.find(x => x.id === activeProjectId);
         title.textContent = proj ? proj.name : activeLabel;
-        dot.classList.toggle("ok", isApi ? !!state.settings.apiKey : !!boot.loadedModel);
+        dot.classList.toggle("ok", isModelReady());
       } else {
         title.textContent = names[page] || "FahmLLM";
         dot.classList.remove("ok");
@@ -459,8 +471,8 @@
       if (!l1 || !l2 || !l3) return;
       const name = (state.settings.userName || "").trim();
       const t1 = name ? `Welcome, ${name}` : "Welcome to FahmLLM";
-      const ready = state.settings.mode === "api" ? !!state.settings.apiKey : !!boot.loadedModel;
-      const t2 = ready ? "What would you like to do today?" : "Load a model or set a Cloud API key to start";
+      const ready = isModelReady();
+      const t2 = ready ? "What would you like to do today?" : "Load a PC model or add an API key to start";
       if (welcomePlayed) {
         l1.textContent = t1; l2.textContent = t2; l3.style.opacity = "1";
         document.querySelectorAll(".chip").forEach(c => c.classList.add("show"));
@@ -486,7 +498,7 @@
     }
 
     function renderChat(el) {
-      const ready = state.settings.mode === "api" ? !!state.settings.apiKey : !!boot.loadedModel;
+      const ready = isModelReady();
       const anyOn = state.plugins.some(p => p.isOnline && p.enabled);
       const body = messages.length === 0 ? `
         <div class="welcome">
@@ -496,7 +508,7 @@
           <div id="tw3" class="bn">${ready ? "স্বাগতম! আজকে কী কাজ করতে চান?" : "শুরু করতে Models থেকে ইঞ্জিন ও মডেল লোড করুন।"}</div>
           ${ready
             ? `<div class="chips">${quickSuggestions.map((q, i) => `<button class="chip" onclick="sendPrompt(${JSON.stringify(q.prompt).replace(/"/g, '&quot;')})"><b>${esc(q.label)}</b><span>${esc(q.sub)}</span></button>`).join("")}</div>`
-            : `<button class="btn" style="margin-top:16px;" onclick="go('models')">Open Models</button>`}
+            : `<div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;justify-content:center;"><button class="btn" onclick="modelsTab='local';go('models')">PC Local Models</button><button class="btn-out" onclick="modelsTab='api';go('models')">Use API Key</button></div>`}
         </div>`
         : `<div id="chatList" class="chat-list">${messages.map((m, idx) => {
             if (m.role === "user") return `<div class="msg-user-wrap"><div class="msg-user">${esc(m.content)}</div></div>`;
@@ -563,8 +575,8 @@
     async function sendPrompt(raw) {
       const text = (raw || "").trim();
       if (!text || isGenerating) return;
-      const ready = state.settings.mode === "api" ? !!state.settings.apiKey : !!boot.loadedModel;
-      if (!ready) { toast("Load a model or set API key first"); go("models"); return; }
+      const ready = isModelReady();
+      if (!ready) { toast("Load a PC model or add API key first"); go("models"); return; }
 
       const atts = [...pendingAttachments]; pendingAttachments = []; composerVal = ""; attachOpen = false; connOpen = false;
       const display = (atts.length ? atts.map(a => `[${a.type}: ${a.name}]`).join(" • ") + "\n" : "") + text;
@@ -633,6 +645,51 @@
     function stopDlPoll() { if (dlPoll) { clearInterval(dlPoll); dlPoll = null; } }
 
     function renderModels(el) {
+      const s = state.settings;
+      const tabBar = `<div class="pills" style="margin-bottom:4px;">
+        <button class="pill ${modelsTab==='local'?'cta':''}" onclick="modelsTab='local';render();">Local GGUF (PC)</button>
+        <button class="pill ${modelsTab==='api'?'cta':''}" onclick="modelsTab='api';render();">Cloud API (Key)</button>
+      </div>`;
+
+      if (modelsTab === "api") {
+        el.innerHTML = `<div class="scroll-page">
+          ${tabBar}
+          <div class="card">
+            <div class="row-between">
+              <strong>API Key / Cloud Mode</strong>
+              <span class="pill solid" style="color:${s.mode==='api' && isApiReady() ? 'var(--ok)' : 'var(--muted)'};">${s.mode==='api' ? (isApiReady() ? 'Active' : 'Needs Key') : 'Inactive'}</span>
+            </div>
+            <div class="muted">Connect any OpenAI-compatible API key (stored only on this PC) or local Ollama / LM Studio.</div>
+            <div class="pills">
+              <button class="pill solid" onclick="setApiPreset('https://openrouter.ai/api/v1','deepseek/deepseek-r1:free')">OpenRouter Free</button>
+              <button class="pill solid" onclick="setApiPreset('https://api.groq.com/openai/v1','llama-3.3-70b-versatile')">Groq Free</button>
+              <button class="pill solid" onclick="setApiPreset('https://generativelanguage.googleapis.com/v1beta/openai','gemini-2.5-flash')">Gemini Free</button>
+              <button class="pill solid" onclick="setApiPreset('https://api.openai.com/v1','gpt-4o-mini')">OpenAI</button>
+              <button class="pill solid" onclick="setApiPreset('https://api.deepseek.com/v1','deepseek-chat')">DeepSeek</button>
+              <button class="pill solid" onclick="setApiPreset('http://127.0.0.1:11434/v1','qwen2.5:14b')">Local Ollama</button>
+              <button class="pill solid" onclick="setApiPreset('http://127.0.0.1:1234/v1','local-model')">LM Studio</button>
+            </div>
+            <div class="sec-label">Base URL</div>
+            <input id="apiBase" class="inp" value="${esc(s.apiBaseUrl)}" placeholder="https://openrouter.ai/api/v1" />
+            <div class="sec-label">API Key</div>
+            <div style="display:flex;gap:6px;">
+              <input id="apiKey" class="inp" type="${apiKeyVisible?'text':'password'}" value="${esc(s.apiKey)}" placeholder="sk-... (leave empty for local Ollama)" />
+              <button class="btn-out" onclick="apiKeyVisible=!apiKeyVisible;const el=document.getElementById('apiKey');state.settings.apiKey=el.value;render();">${apiKeyVisible?'Hide':'Show'}</button>
+            </div>
+            <div class="sec-label">Model Name</div>
+            <input id="apiModel" class="inp" value="${esc(s.apiModel)}" placeholder="e.g. deepseek/deepseek-r1:free" />
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+              <button class="btn" onclick="saveAndActivateApi()">Save &amp; Use API Mode</button>
+              <button class="btn-out" onclick="testApiKeyUI()">Test Key &amp; Fetch Models</button>
+              ${s.mode==='api' ? `<button class="btn-out" onclick="state.settings.mode='local';persistState();toast('Switched to Local Offline');render();">Switch to Local</button>` : ""}
+            </div>
+            ${apiTestMsg ? `<div class="muted" style="margin-top:4px;">${esc(apiTestMsg)}</div>` : ""}
+            ${apiTestModels.length ? `<div class="sec-label">Detected Models (click to select)</div><div class="pills">${apiTestModels.map(m => `<button class="pill solid" onclick="state.settings.apiModel='${esc(m).replace(/'/g,'')}';document.getElementById('apiModel').value=state.settings.apiModel;">${esc(m)}</button>`).join("")}</div>` : ""}
+          </div>
+        </div>`;
+        return;
+      }
+
       const dl = boot.download || {};
       const dlCard = dl.active ? `<div class="card">
         <div class="row-between"><strong>${esc(dl.label)}</strong><button onclick="window.pywebview.api.cancel_download()">Cancel</button></div>
@@ -642,19 +699,21 @@
 
       const engineCard = `<div class="card">
         <div class="row-between">
-          <div><strong>llama.cpp Engine (${boot.engineReady ? "Ready" : "Not Installed"})</strong><div class="muted">${boot.engineReady ? "Prebuilt Vulkan GPU / CPU llama-server.exe ready." : "One-click download of official Windows llama-server.exe (~40 MB)."}</div></div>
+          <div><strong>llama.cpp Engine (${boot.engineReady ? "Ready" : "Not Installed"})</strong><div class="muted">${boot.engineReady ? "Prebuilt Vulkan GPU / CPU llama-server.exe ready." : "One-click download of official Windows llama-server.exe (Vulkan GPU / CPU)."}</div></div>
           ${boot.engineReady ? `<span class="pill solid" style="color:var(--ok);">Installed</span>` : `<button class="btn" ${dl.active?'disabled':''} onclick="window.pywebview.api.download_engine(); startDlPoll();">Install Engine</button>`}
         </div>
       </div>`;
 
+      const filtered = modelTierFilter === "All" ? boot.presets : boot.presets.filter(p => p.tier === modelTierFilter);
+
       el.innerHTML = `<div class="scroll-page">
-        ${dlCard}${engineCard}
+        ${tabBar}${dlCard}${engineCard}
         <div class="row-between" style="flex-wrap:wrap;">
           <button class="btn-out" onclick="importGguf()">+ Import local .gguf</button>
           <button class="btn-out" onclick="window.pywebview?.api.open_models_folder()">Open Models Folder</button>
         </div>
         <div class="sec-label">Installed Models (${boot.models.length})</div>
-        ${boot.models.length === 0 ? `<div class="muted">No local models yet. Download any preset below.</div>` : boot.models.map(m => {
+        ${boot.models.length === 0 ? `<div class="muted">No local models yet. Pick a PC model below or switch to Cloud API (Key).</div>` : boot.models.map(m => {
           const active = boot.loadedModel === m.name;
           return `<div class="card">
             <div class="row-between"><div><strong>${esc(shortName(m.name))}</strong><div class="muted">${esc(m.sizeLabel)} • ${esc(m.name)}</div></div>${active ? `<span class="pill solid" style="color:var(--ok);">Active</span>` : ""}</div>
@@ -664,11 +723,14 @@
             </div>
           </div>`;
         }).join("")}
-        <div class="sec-label">Verified Free Models (Q4_K_M GGUF)</div>
-        ${boot.presets.map(p => {
+        <div class="sec-label">PC Models (Verified Free Q4_K_M GGUF)</div>
+        <div class="pills">
+          ${["All","Laptop","Desktop","Workstation"].map(t => `<button class="pill ${modelTierFilter===t?'cta':''}" onclick="modelTierFilter='${t}';render();">${t === 'All' ? 'All ('+boot.presets.length+')' : t}</button>`).join("")}
+        </div>
+        ${filtered.map(p => {
           const saved = boot.models.some(m => m.name.toLowerCase() === p.fileName.toLowerCase());
-          return `<div class="card" style="flex-direction:row;align-items:center;justify-content:space-between;">
-            <div style="min-width:0;"><strong>${esc(p.name)}</strong><div class="muted">${p.sizeLabel} • ${esc(p.note)}</div></div>
+          return `<div class="card" style="flex-direction:row;align-items:center;justify-content:space-between;gap:10px;">
+            <div style="min-width:0;"><strong>${esc(p.name)}</strong> <span class="sb-badge">${esc(p.ram || p.tier || '')}</span><div class="muted">${p.sizeLabel} • ${esc(p.note)}</div></div>
             ${saved ? `<span class="muted">Saved</span>` : `<button class="btn" ${dl.active?'disabled':''} onclick="window.pywebview.api.download_model('${p.url}','${p.fileName}','${esc(p.name)}'); startDlPoll();">Get</button>`}
           </div>`;
         }).join("")}
@@ -676,6 +738,31 @@
         <input id="customUrl" class="inp" placeholder="https://huggingface.co/.../model.gguf" />
         <button class="btn" onclick="dlCustom()">Download GGUF</button>
       </div>`;
+    }
+
+    function saveAndActivateApi() {
+      const ab = document.getElementById("apiBase"), ak = document.getElementById("apiKey"), am = document.getElementById("apiModel");
+      if (ab) state.settings.apiBaseUrl = ab.value.trim();
+      if (ak) state.settings.apiKey = ak.value.trim();
+      if (am) state.settings.apiModel = am.value.trim();
+      state.settings.mode = "api";
+      persistState();
+      if (!isApiReady()) { toast("Enter an API key (or use local Ollama URL)"); render(); return; }
+      toast("API mode active!");
+      go("chat");
+    }
+
+    async function testApiKeyUI() {
+      if (!hasPy()) { toast("Available in Desktop EXE"); return; }
+      const ab = document.getElementById("apiBase"), ak = document.getElementById("apiKey"), am = document.getElementById("apiModel");
+      if (ab) state.settings.apiBaseUrl = ab.value.trim();
+      if (ak) state.settings.apiKey = ak.value.trim();
+      if (am) state.settings.apiModel = am.value.trim();
+      apiTestMsg = "Testing connection…"; apiTestModels = []; render();
+      const r = await window.pywebview.api.test_api_connection(state.settings.apiBaseUrl, state.settings.apiKey);
+      if (r?.ok) { apiTestMsg = r.message || "Connected!"; apiTestModels = r.models || []; toast("Connected!"); }
+      else { apiTestMsg = "Failed: " + (r?.error || "Unknown error"); toast("Connection failed"); }
+      render();
     }
 
     async function importGguf() {
@@ -784,6 +871,7 @@
         <div class="pills">
           <button class="pill ${s.mode==='local'?'cta':''}" onclick="state.settings.mode='local';persistState();render();">Local GGUF (Offline)</button>
           <button class="pill ${s.mode==='api'?'cta':''}" onclick="state.settings.mode='api';persistState();render();">Cloud / Ollama API (BYOK)</button>
+          <button class="pill solid" onclick="modelsTab='api';go('models');">Manage API Key →</button>
         </div>
 
         ${s.mode === "api" ? `<div class="card">
@@ -818,7 +906,11 @@
     }
 
     function setApiPreset(url, model) {
-      state.settings.apiBaseUrl = url; state.settings.apiModel = model; render();
+      const ak = document.getElementById("apiKey");
+      if (ak) state.settings.apiKey = ak.value.trim();
+      state.settings.apiBaseUrl = url; state.settings.apiModel = model;
+      apiTestMsg = ""; apiTestModels = [];
+      render();
     }
     function saveSettings() {
       const sp = document.getElementById("sysPrompt"); if (sp) state.settings.systemPrompt = sp.value;

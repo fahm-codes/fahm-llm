@@ -86,7 +86,7 @@ flowchart LR
 
 ## Windows Desktop
 
-Same minimal Kimi-style matte UI (`Dark / Light`), custom logo, all 15 verified `.gguf` presets, offline + online plugins, Projects, Task Center, Notebook, and `.md` export — packaged as a portable single-file **`.exe`**.
+Same minimal Kimi-style matte UI (`Dark / Light`), custom logo, **21 PC-tiered `.gguf` presets** (`Laptop 8 GB` → `Desktop 16 GB` → `Workstation 24–32 GB+`, up to **32B**), dedicated **API Key (Cloud)** tab, offline + online plugins, Projects, Task Center, Notebook, and `.md` export — packaged as a portable single-file **`.exe`**.
 
 - **Download:** [**`FahmLLM-Windows-x64.exe`**](https://github.com/fahm-codes/fahm-llm/releases/latest/download/FahmLLM-Windows-x64.exe) *(or browse all files on [GitHub Releases](https://github.com/fahm-codes/fahm-llm/releases/latest))*
 - **Requires:** Windows 10/11 (64-bit) with Edge WebView2 *(preinstalled on Windows 11 and modern Windows 10)*
