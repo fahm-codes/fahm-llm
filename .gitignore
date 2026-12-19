@@ -1,0 +1,25 @@
+# Gradle
+.gradle/
+build/
+app/build/
+app/.cxx/
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+
+# Third-party llama.cpp checkout (fetched during build)
+llama.cpp/
+
+# Built artifacts
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# OS
+.DS_Store
+Thumbs.db
