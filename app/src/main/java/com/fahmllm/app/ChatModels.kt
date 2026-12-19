@@ -54,6 +54,7 @@ data class AttachmentItem(
 
 data class AppSettings(
     val userName: String = "",
+    val themeMode: String = "system", // "system", "dark", "light"
     val systemPrompt: String = "You are FahmLLM, a helpful on-device AI assistant. Reply clearly in the same language the user writes (English or Bengali).",
     val temperature: Float = 0.7f,
     val topP: Float = 0.9f,
@@ -119,6 +120,7 @@ object AppPrefs {
             val d = AppSettings()
             AppSettings(
                 userName = o.optString("userName", ""),
+                themeMode = o.optString("themeMode", "system"),
                 systemPrompt = o.optString("systemPrompt", d.systemPrompt),
                 temperature = o.optDouble("temperature", d.temperature.toDouble()).toFloat(),
                 topP = o.optDouble("topP", d.topP.toDouble()).toFloat(),
@@ -133,6 +135,7 @@ object AppPrefs {
     fun saveSettings(context: Context, settings: AppSettings) {
         val o = JSONObject().apply {
             put("userName", settings.userName)
+            put("themeMode", settings.themeMode)
             put("systemPrompt", settings.systemPrompt)
             put("temperature", settings.temperature.toDouble())
             put("topP", settings.topP.toDouble())

@@ -145,6 +145,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -156,7 +159,7 @@ import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 
-private const val APP_VERSION = "2.1.1"
+private const val APP_VERSION = "2.2.0"
 private const val GITHUB_REPO_URL = "https://github.com/fahm-codes/fahm-llm"
 
 private val StatusGreenDark = Color(0xFF4ADE80)
@@ -243,10 +246,30 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            val isDark = isSystemInDarkTheme()
+            val context = LocalContext.current
+            var initialSettings by remember { mutableStateOf(AppPrefs.loadSettings(context)) }
+            val isDark = when (initialSettings.themeMode) {
+                "dark" -> true
+                "light" -> false
+                else -> isSystemInDarkTheme()
+            }
+            val view = LocalView.current
+            SideEffect {
+                WindowCompat.getInsetsController(window, view).apply {
+                    isAppearanceLightStatusBars = !isDark
+                    isAppearanceLightNavigationBars = !isDark
+                }
+            }
             MaterialTheme(colorScheme = if (isDark) FahmDarkColors else FahmLightColors) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    FahmLlmApp(isDark = isDark)
+                    FahmLlmApp(
+                        isDark = isDark,
+                        settings = initialSettings,
+                        onSettingsChanged = { updated ->
+                            initialSettings = updated
+                            AppPrefs.saveSettings(context, updated)
+                        }
+                    )
                 }
             }
         }
@@ -254,7 +277,11 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun FahmLlmApp(isDark: Boolean) {
+private fun FahmLlmApp(
+    isDark: Boolean,
+    settings: AppSettings,
+    onSettingsChanged: (AppSettings) -> Unit
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -267,8 +294,6 @@ private fun FahmLlmApp(isDark: Boolean) {
     var currentPage by remember { mutableStateOf(AppPage.CHAT) }
     var showSplash by remember { mutableStateOf(true) }
     var welcomeAnimPlayed by remember { mutableStateOf(false) }
-
-    var settings by remember { mutableStateOf(AppPrefs.loadSettings(context)) }
     var plugins by remember { mutableStateOf(AppPrefs.loadPlugins(context)) }
     var projects by remember { mutableStateOf(AppPrefs.loadProjects(context)) }
     var tasks by remember { mutableStateOf(AppPrefs.loadTasks(context)) }
@@ -898,6 +923,9 @@ private fun FahmLlmApp(isDark: Boolean) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 FooterPill("GitHub", filled = true) { openExternalUrl(GITHUB_REPO_URL) }
                                 FooterPill("Report Bug", filled = false) { navigateTo(AppPage.FEEDBACK) }
+                                FooterPill(if (isDark) "Light" else "Dark", filled = false) {
+                                    onSettingsChanged(settings.copy(themeMode = if (isDark) "light" else "dark"))
+                                }
                             }
                         }
                     }
@@ -1151,9 +1179,11 @@ private fun FahmLlmApp(isDark: Boolean) {
 
                         AppPage.SETTINGS -> SettingsScreen(
                             settings = settings,
+                            onThemeModeChange = { mode ->
+                                onSettingsChanged(settings.copy(themeMode = mode))
+                            },
                             onSave = { updated ->
-                                settings = updated
-                                AppPrefs.saveSettings(context, updated)
+                                onSettingsChanged(updated)
                                 toast("Settings saved")
                             }
                         )
@@ -1163,8 +1193,7 @@ private fun FahmLlmApp(isDark: Boolean) {
                             modelCount = localModels.size,
                             savedChatCount = threads.size,
                             onSaveName = { name ->
-                                settings = settings.copy(userName = name)
-                                AppPrefs.saveSettings(context, settings)
+                                onSettingsChanged(settings.copy(userName = name))
                                 toast("Saved")
                             },
                             onOpenModels = { navigateTo(AppPage.MODELS) },
@@ -2587,7 +2616,11 @@ private fun HistoryScreen(
 }
 
 @Composable
-private fun SettingsScreen(settings: AppSettings, onSave: (AppSettings) -> Unit) {
+private fun SettingsScreen(
+    settings: AppSettings,
+    onThemeModeChange: (String) -> Unit,
+    onSave: (AppSettings) -> Unit
+) {
     var systemPrompt by remember(settings) { mutableStateOf(settings.systemPrompt) }
     var temperature by remember(settings) { mutableFloatStateOf(settings.temperature) }
     var contextSize by remember(settings) { mutableIntStateOf(settings.contextSize) }
@@ -2598,6 +2631,20 @@ private fun SettingsScreen(settings: AppSettings, onSave: (AppSettings) -> Unit)
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("APPEARANCE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("system" to "System", "dark" to "Dark", "light" to "Light").forEach { (mode, label) ->
+                    FilterChip(
+                        selected = settings.themeMode == mode,
+                        onClick = { onThemeModeChange(mode) },
+                        label = { Text(label) },
+                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = MaterialTheme.colorScheme.onPrimary)
+                    )
+                }
+            }
+        }
+
         Text("SYSTEM PROMPT", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedTextField(value = systemPrompt, onValueChange = { systemPrompt = it }, minLines = 3, maxLines = 6, modifier = Modifier.fillMaxWidth())
 
