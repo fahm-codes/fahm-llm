@@ -1,5 +1,9 @@
 <div align="center">
-  <img src="app/src/main/res/drawable/fahmllm_logo_full.png" alt="FahmLLM" width="320" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="app/src/main/res/drawable/fahmllm_logo_full.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/fahmllm_logo_light.png" />
+    <img src="docs/fahmllm_logo_light.png" alt="FahmLLM" width="320" />
+  </picture>
   <p><strong>Private, offline-first local LLM app for Android (<code>arm64-v8a</code>) powered by <code>llama.cpp</code>.</strong></p>
   <p>
     <a href="https://github.com/fahm-codes/fahm-llm/releases/latest">Download Latest APK</a> ·
