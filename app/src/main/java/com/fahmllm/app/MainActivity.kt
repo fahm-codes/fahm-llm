@@ -76,7 +76,6 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Mic
@@ -159,7 +158,7 @@ import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 
-private const val APP_VERSION = "2.2.0"
+private const val APP_VERSION = "2.2.1"
 private const val GITHUB_REPO_URL = "https://github.com/fahm-codes/fahm-llm"
 
 private val StatusGreenDark = Color(0xFF4ADE80)
@@ -1441,7 +1440,6 @@ private fun ChatScreen(
     onCopy: (String) -> Unit
 ) {
     var connectorMenuOpen by remember { mutableStateOf(false) }
-    var modelMenuOpen by remember { mutableStateOf(false) }
     val anyOnlineConnectorOn = plugins.any { it.isOnline && it.enabled }
     val listState = rememberLazyListState()
     LaunchedEffect(messages.size, messages.lastOrNull()?.content?.length) {
@@ -1669,20 +1667,20 @@ private fun ChatScreen(
                 }
             }
 
-            // Two-row Kimi/DeepSeek-style floating composer card
+            // Two-row minimalist mobile composer card
             val plusRotation by animateFloatAsState(
                 targetValue = if (attachMenuOpen) 45f else 0f,
                 animationSpec = tween(260, easing = MatteEase),
                 label = "plusRot"
             )
-            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 2.dp)) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(24.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                         .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
-                        .padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 8.dp)
+                        .padding(start = 14.dp, end = 8.dp, top = 11.dp, bottom = 7.dp)
                 ) {
                     // Row 1: spacious text input
                     Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 2.dp)) {
@@ -1703,9 +1701,9 @@ private fun ChatScreen(
                         )
                     }
 
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(8.dp))
 
-                    // Row 2: [+] [Connector]          [Model ▾] [Mic] [Voice / ↑]
+                    // Row 2: [+] [FahmLLM Logo -> Connectors]          [Mic] [Voice / ↑]
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -1713,7 +1711,6 @@ private fun ChatScreen(
                         IconButton(
                             onClick = {
                                 connectorMenuOpen = false
-                                modelMenuOpen = false
                                 onToggleAttachMenu(!attachMenuOpen)
                             },
                             modifier = Modifier.size(34.dp)
@@ -1725,28 +1722,27 @@ private fun ChatScreen(
                             )
                         }
 
+                        // User's own FahmLLM logo opens Connectors / Plugins popover
                         Box(
                             modifier = Modifier
                                 .size(34.dp)
                                 .clip(CircleShape)
                                 .clickable {
                                     onToggleAttachMenu(false)
-                                    modelMenuOpen = false
                                     connectorMenuOpen = !connectorMenuOpen
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                Icons.Default.Hub,
+                            Image(
+                                painter = painterResource(R.drawable.fahmllm_icon),
                                 contentDescription = "Connectors",
-                                tint = if (anyOnlineConnectorOn) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(21.dp)
                             )
                             if (anyOnlineConnectorOn) {
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
-                                        .padding(top = 6.dp, end = 6.dp)
+                                        .padding(top = 5.dp, end = 5.dp)
                                         .size(6.dp)
                                         .clip(CircleShape)
                                         .background(StatusGreenDark)
@@ -1755,42 +1751,6 @@ private fun ChatScreen(
                         }
 
                         Spacer(Modifier.weight(1f))
-
-                        // Inline model switcher pill
-                        Row(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .clickable {
-                                    onToggleAttachMenu(false)
-                                    connectorMenuOpen = false
-                                    modelMenuOpen = !modelMenuOpen
-                                }
-                                .padding(horizontal = 8.dp, vertical = 6.dp)
-                                .widthIn(max = 148.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(7.dp)
-                                    .clip(CircleShape)
-                                    .background(if (hasLoadedModel) StatusGreenDark else MaterialTheme.colorScheme.onSurfaceVariant)
-                            )
-                            Text(
-                                text = modelLabel,
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            Icon(
-                                Icons.Default.ArrowDropDown,
-                                contentDescription = "Switch model",
-                                modifier = Modifier.size(16.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
 
                         if (isGenerating) {
                             Box(
@@ -1838,23 +1798,23 @@ private fun ChatScreen(
                 }
                 Text(
                     "100% offline • Built by fahm-codes",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                    fontSize = 9.5.sp,
+                    lineHeight = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 2.dp)
+                    modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 0.dp)
                 )
             }
         }
 
-        // Tap-outside backdrop for floating popovers (+, Connectors, Model switcher)
-        if (attachMenuOpen || connectorMenuOpen || modelMenuOpen) {
+        // Tap-outside backdrop for floating popovers (+, Connectors)
+        if (attachMenuOpen || connectorMenuOpen) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                         onToggleAttachMenu(false)
                         connectorMenuOpen = false
-                        modelMenuOpen = false
                     }
             )
         }
@@ -1866,7 +1826,7 @@ private fun ChatScreen(
             exit = fadeOut(tween(140)) + scaleOut(tween(160), targetScale = 0.94f, transformOrigin = TransformOrigin(0.08f, 1f)),
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(start = 14.dp, bottom = 114.dp)
+                .padding(start = 14.dp, bottom = 104.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -1884,14 +1844,14 @@ private fun ChatScreen(
             }
         }
 
-        // Quick Connectors / Plugins popover anchored near connector icon
+        // Quick Connectors / Plugins popover anchored right above FahmLLM logo
         AnimatedVisibility(
             visible = connectorMenuOpen,
             enter = fadeIn(tween(180)) + scaleIn(tween(240, easing = MatteEase), initialScale = 0.9f, transformOrigin = TransformOrigin(0.22f, 1f)) + slideInVertically(tween(240, easing = MatteEase)) { 18 },
             exit = fadeOut(tween(140)) + scaleOut(tween(160), targetScale = 0.94f, transformOrigin = TransformOrigin(0.22f, 1f)),
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(start = 14.dp, bottom = 114.dp)
+                .padding(start = 14.dp, bottom = 104.dp)
         ) {
             val quickIds = setOf("github_lookup", "web_search", "wikipedia", "weather", "smart_calc", "bengali_translator")
             Column(
@@ -1945,83 +1905,6 @@ private fun ChatScreen(
                         .clickable {
                             connectorMenuOpen = false
                             onOpenPlugins()
-                        }
-                        .padding(horizontal = 6.dp, vertical = 6.dp)
-                )
-            }
-        }
-
-        // Quick inline Model Switcher popover anchored right above model selector
-        AnimatedVisibility(
-            visible = modelMenuOpen,
-            enter = fadeIn(tween(180)) + scaleIn(tween(240, easing = MatteEase), initialScale = 0.9f, transformOrigin = TransformOrigin(0.85f, 1f)) + slideInVertically(tween(240, easing = MatteEase)) { 18 },
-            exit = fadeOut(tween(140)) + scaleOut(tween(160), targetScale = 0.94f, transformOrigin = TransformOrigin(0.85f, 1f)),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 14.dp, bottom = 114.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .width(248.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(18.dp))
-                    .padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    "SWITCH MODEL",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
-                )
-                if (localModels.isEmpty()) {
-                    Text(
-                        "No local models installed",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp)
-                    )
-                } else {
-                    localModels.forEach { m ->
-                        val active = loadedModelPath == m.file.absolutePath
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (active) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
-                                .clickable {
-                                    modelMenuOpen = false
-                                    if (!active) onSelectModel(m.file)
-                                }
-                                .padding(horizontal = 8.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(7.dp)
-                                    .clip(CircleShape)
-                                    .background(if (active) StatusGreenDark else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(shortModelName(m.name), fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(ModelManager.formatSize(m.sizeBytes), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(vertical = 4.dp))
-                Text(
-                    "Manage / download models →",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable {
-                            modelMenuOpen = false
-                            onOpenModels()
                         }
                         .padding(horizontal = 6.dp, vertical = 6.dp)
                 )
