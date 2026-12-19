@@ -27,6 +27,18 @@
   - **Feedback / Report Bug** — Opens a pre-filled GitHub Issue or copies diagnostics offline.
 - **Profile & Backup** — Local display name & profile photo, live device free RAM / storage readout, Markdown chat export, clear-all confirmation, and **in-app update banner** checking GitHub Releases.
 
+## Device Requirements
+- **Architecture:** `arm64-v8a` (64-bit ARM phones only; 32-bit `armeabi-v7a` is not supported)
+- **Android Version:** Android 9.0 (`API 28`) or newer *(16 KB page-aligned for Android 15/16)*
+- **Storage:** ~50 MB for the APK + **2–10 GB** free space for each downloaded `.gguf` model
+- **Microphone (Optional):** Needed only for voice dictation and Voice Call Chat
+
+| Tier | RAM & Chipset | Recommended Models (`Q4_K_M`) |
+| --- | --- | --- |
+| **Minimum** | 6 GB RAM (mid-range 64-bit CPU) | `1B–3B` (~1–2 GB) |
+| **Good** | 8–12 GB RAM (older flagship / upper mid-range) | `3B–7B` (~2–4.5 GB) |
+| **Recommended** | 16 GB+ RAM (e.g. Snapdragon 8 Gen 5 / 8 Elite) | `7B–14B` (~4.5–8.5 GB) |
+
 ## Download & Install
 1. Download `FahmLLM-arm64.apk` from [**Releases**](https://github.com/fahm-codes/fahm-llm/releases/latest) (or from the latest green workflow in [**Actions**](https://github.com/fahm-codes/fahm-llm/actions)).
 2. Install on your `arm64-v8a` Android device (allow installing from your browser/file manager).
