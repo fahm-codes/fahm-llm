@@ -1,13 +1,17 @@
 package com.fahmllm.app
 
 import android.Manifest
+import android.app.ActivityManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
+import android.os.StatFs
 import android.provider.OpenableColumns
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -129,6 +133,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -152,13 +157,17 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
+import org.json.JSONObject
 
-private const val APP_VERSION = "2.2.1"
+private const val APP_VERSION = "2.3.0"
 private const val GITHUB_REPO_URL = "https://github.com/fahm-codes/fahm-llm"
 
 private val StatusGreenDark = Color(0xFF4ADE80)
@@ -231,15 +240,103 @@ private fun formatRelativeDate(ms: Long): String {
     }
 }
 
-private fun readDisplayName(context: Context, uri: Uri): String {
+private fun readDisplayName(context: Context, uri: Uri): String = runCatching {
     context.contentResolver.query(uri, null, null, null, null)?.use { c ->
         val idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
         if (c.moveToFirst() && idx >= 0) {
-            return c.getString(idx) ?: "file"
+            return@runCatching c.getString(idx) ?: "file"
         }
     }
-    return uri.lastPathSegment?.substringAfterLast('/') ?: "file"
+    uri.lastPathSegment?.substringAfterLast('/') ?: "file"
+}.getOrDefault("file")
+
+private fun firstDisplayInitial(name: String): String {
+    val trimmed = name.trim()
+    if (trimmed.isEmpty()) return ""
+    val cp = trimmed.codePointAt(0)
+    return String(Character.toChars(cp)).uppercase(Locale.getDefault())
 }
+
+private fun avatarFile(context: Context): File = File(context.filesDir, "profile_avatar.jpg")
+
+private fun loadAvatarBitmap(context: Context): Bitmap? = runCatching {
+    val f = avatarFile(context)
+    if (f.exists() && f.length() > 0) BitmapFactory.decodeFile(f.absolutePath) else null
+}.getOrNull()
+
+private fun saveAvatarFromUri(context: Context, uri: Uri): Bitmap? = runCatching {
+    val raw = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } ?: return null
+    val maxSide = 384
+    val scale = minOf(maxSide.toFloat() / raw.width, maxSide.toFloat() / raw.height, 1f)
+    val resized = if (scale < 1f) {
+        Bitmap.createScaledBitmap(
+            raw,
+            (raw.width * scale).roundToInt().coerceAtLeast(1),
+            (raw.height * scale).roundToInt().coerceAtLeast(1),
+            true
+        )
+    } else raw
+    FileOutputStream(avatarFile(context)).use { out ->
+        resized.compress(Bitmap.CompressFormat.JPEG, 88, out)
+    }
+    resized
+}.getOrNull()
+
+private fun readDeviceMemoryAndStorage(context: Context): Pair<String, String> {
+    val ramText = runCatching {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val info = ActivityManager.MemoryInfo()
+        am.getMemoryInfo(info)
+        val freeGb = info.availMem / (1024.0 * 1024.0 * 1024.0)
+        val totalGb = info.totalMem / (1024.0 * 1024.0 * 1024.0)
+        "%.1f / %.1f GB".format(Locale.US, freeGb, totalGb)
+    }.getOrDefault("Unavailable")
+
+    val storageText = runCatching {
+        val stat = StatFs(context.filesDir.path)
+        val freeGb = stat.availableBytes / (1024.0 * 1024.0 * 1024.0)
+        val totalGb = stat.totalBytes / (1024.0 * 1024.0 * 1024.0)
+        "%.1f / %.0f GB".format(Locale.US, freeGb, totalGb)
+    }.getOrDefault("Unavailable")
+
+    return ramText to storageText
+}
+
+private fun buildChatsExportMarkdown(threads: List<ChatThread>): String = buildString {
+    appendLine("# FahmLLM Chat Backup")
+    appendLine("Exported: ${SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())}")
+    appendLine()
+    for (t in threads) {
+        appendLine("## ${t.title}")
+        for (m in t.messages) {
+            val who = if (m.role == "user") "You" else "FahmLLM"
+            appendLine("**$who:**")
+            appendLine(m.content)
+            appendLine()
+        }
+        appendLine("---")
+        appendLine()
+    }
+}
+
+private fun checkLatestUpdateLabel(): String = runCatching {
+    val conn = (URL("https://api.github.com/repos/fahm-codes/fahm-llm/releases/latest").openConnection() as HttpURLConnection).apply {
+        connectTimeout = 5_000
+        readTimeout = 6_000
+        setRequestProperty("User-Agent", "FahmLLM-Android/$APP_VERSION")
+        setRequestProperty("Accept", "application/json")
+    }
+    try {
+        if (conn.responseCode == 404) return@runCatching "No tagged release yet — check GitHub Actions for latest APK"
+        if (conn.responseCode !in 200..299) return@runCatching "Could not check (HTTP ${conn.responseCode})"
+        val tag = JSONObject(conn.inputStream.bufferedReader().use { it.readText() }).optString("tag_name", "")
+        if (tag.isBlank()) "Check GitHub for latest build"
+        else if (tag.removePrefix("v") == APP_VERSION) "You are on the latest version ($tag)"
+        else "Update available: $tag"
+    } finally {
+        conn.disconnect()
+    }
+}.getOrDefault("Offline — connect to internet to check updates")
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -326,6 +423,10 @@ private fun FahmLlmApp(
     var downloadBytes by remember { mutableLongStateOf(0L) }
     var downloadTotal by remember { mutableLongStateOf(-1L) }
     val downloadCancelFlag = remember { AtomicBoolean(false) }
+
+    var avatarBitmap by remember { mutableStateOf(loadAvatarBitmap(context)) }
+    var updateStatus by remember { mutableStateOf<String?>(null) }
+    var isCheckingUpdate by remember { mutableStateOf(false) }
 
     fun toast(msg: String) {
         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
@@ -734,6 +835,36 @@ private fun FahmLlmApp(
         if (uri != null) startModelImport(uri)
     }
 
+    val avatarPickerLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val saved = withContext(Dispatchers.IO) { saveAvatarFromUri(context, uri) }
+            if (saved != null) {
+                avatarBitmap = saved
+                toast("Profile photo updated")
+            } else {
+                toast("Could not load image")
+            }
+        }
+    }
+
+    val exportChatsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    val md = buildChatsExportMarkdown(threads)
+                    context.contentResolver.openOutputStream(uri)?.use { it.write(md.toByteArray(Charsets.UTF_8)) } != null
+                }.getOrDefault(false)
+            }
+            toast(if (ok) "Chats exported" else "Export failed")
+        }
+    }
+
     // Auto-load last used model on launch
     LaunchedEffect(Unit) {
         val last = AppPrefs.loadLastModelPath(context)
@@ -999,9 +1130,17 @@ private fun FahmLlmApp(
                                 .clickable { navigateTo(AppPage.PROFILE) },
                             contentAlignment = Alignment.Center
                         ) {
-                            val trimmed = settings.userName.trim()
-                            if (trimmed.isNotEmpty()) {
-                                Text(trimmed.first().uppercase(), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            val bmp = avatarBitmap
+                            val initial = firstDisplayInitial(settings.userName)
+                            if (bmp != null) {
+                                Image(
+                                    bitmap = bmp.asImageBitmap(),
+                                    contentDescription = "Profile",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else if (initial.isNotEmpty()) {
+                                Text(initial, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                             } else {
                                 Icon(Icons.Default.Person, contentDescription = "Profile", modifier = Modifier.size(17.dp))
                             }
@@ -1052,7 +1191,9 @@ private fun FahmLlmApp(
                             attachMenuOpen = attachMenuOpen,
                             onToggleAttachMenu = { attachMenuOpen = it },
                             pendingAttachments = pendingAttachments,
-                            onRemoveAttachment = { pendingAttachments.removeAt(it) },
+                            onRemoveAttachment = { idx ->
+                                if (idx in pendingAttachments.indices) pendingAttachments.removeAt(idx)
+                            },
                             onPickCamera = {
                                 attachMenuOpen = false
                                 cameraLauncher.launch(null)
@@ -1189,16 +1330,50 @@ private fun FahmLlmApp(
 
                         AppPage.PROFILE -> ProfileScreen(
                             userName = settings.userName,
+                            avatarBitmap = avatarBitmap,
                             modelCount = localModels.size,
                             savedChatCount = threads.size,
+                            updateStatus = updateStatus,
+                            isCheckingUpdate = isCheckingUpdate,
+                            onPickAvatar = {
+                                avatarPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            },
+                            onRemoveAvatar = {
+                                runCatching { avatarFile(context).delete() }
+                                avatarBitmap = null
+                                toast("Photo removed")
+                            },
                             onSaveName = { name ->
                                 onSettingsChanged(settings.copy(userName = name))
                                 toast("Saved")
                             },
+                            onExportChats = {
+                                if (threads.isEmpty()) toast("No saved chats to export")
+                                else exportChatsLauncher.launch("fahmllm_chats.md")
+                            },
+                            onClearAllChats = {
+                                threads = emptyList()
+                                activeThreadId = null
+                                messages.clear()
+                                AppPrefs.saveThreads(context, emptyList())
+                                toast("All chats cleared")
+                            },
+                            onCheckUpdates = {
+                                if (!isCheckingUpdate) {
+                                    isCheckingUpdate = true
+                                    updateStatus = null
+                                    scope.launch {
+                                        val result = withContext(Dispatchers.IO) { checkLatestUpdateLabel() }
+                                        isCheckingUpdate = false
+                                        updateStatus = result
+                                    }
+                                }
+                            },
                             onOpenModels = { navigateTo(AppPage.MODELS) },
                             onOpenSettings = { navigateTo(AppPage.SETTINGS) },
                             onOpenFeedback = { navigateTo(AppPage.FEEDBACK) },
-                            onOpenGitHub = { openExternalUrl(GITHUB_REPO_URL) }
+                            onOpenGitHub = { openExternalUrl(GITHUB_REPO_URL) },
+                            onOpenBuilds = { openExternalUrl("$GITHUB_REPO_URL/actions") }
                         )
 
                         AppPage.FEEDBACK -> FeedbackScreen(
@@ -2581,15 +2756,42 @@ private fun SettingsScreen(
 @Composable
 private fun ProfileScreen(
     userName: String,
+    avatarBitmap: Bitmap?,
     modelCount: Int,
     savedChatCount: Int,
+    updateStatus: String?,
+    isCheckingUpdate: Boolean,
+    onPickAvatar: () -> Unit,
+    onRemoveAvatar: () -> Unit,
     onSaveName: (String) -> Unit,
+    onExportChats: () -> Unit,
+    onClearAllChats: () -> Unit,
+    onCheckUpdates: () -> Unit,
     onOpenModels: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenFeedback: () -> Unit,
-    onOpenGitHub: () -> Unit
+    onOpenGitHub: () -> Unit,
+    onOpenBuilds: () -> Unit
 ) {
+    val context = LocalContext.current
     var draftName by remember(userName) { mutableStateOf(userName) }
+    var confirmClear by remember { mutableStateOf(false) }
+    val (ramInfo, storageInfo) = remember { readDeviceMemoryAndStorage(context) }
+
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = { Text("Clear all chats?") },
+            text = { Text("This deletes all $savedChatCount saved conversations from this phone. Your downloaded models will stay safe.") },
+            confirmButton = {
+                TextButton(onClick = { confirmClear = false; onClearAllChats() }) {
+                    Text("Clear All", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } }
+        )
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -2598,16 +2800,39 @@ private fun ProfileScreen(
         Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Box(
                 modifier = Modifier
-                    .size(68.dp)
+                    .size(76.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
+                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                    .clickable { onPickAvatar() },
                 contentAlignment = Alignment.Center
             ) {
-                if (userName.isNotBlank()) {
-                    Text(userName.trim().first().uppercase(), fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
-                } else {
-                    Icon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(30.dp))
+                val initial = firstDisplayInitial(userName)
+                when {
+                    avatarBitmap != null -> Image(
+                        bitmap = avatarBitmap.asImageBitmap(),
+                        contentDescription = "Profile Photo",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    initial.isNotEmpty() -> Text(initial, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+                    else -> Icon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(32.dp))
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (avatarBitmap != null) "Change photo" else "Add photo",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clickable { onPickAvatar() }
+                )
+                if (avatarBitmap != null) {
+                    Text(
+                        "Remove",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.clickable { onRemoveAvatar() }
+                    )
                 }
             }
             Text(userName.trim().ifBlank { "Local User" }, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
@@ -2620,9 +2845,40 @@ private fun ProfileScreen(
             Button(onClick = { onSaveName(draftName.trim()) }, shape = CircleShape) { Text("Save") }
         }
 
+        Text("DEVICE & STATS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            StatCard("Free RAM", ramInfo, Modifier.weight(1f))
+            StatCard("Free Storage", storageInfo, Modifier.weight(1f))
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             StatCard("Installed Models", "$modelCount", Modifier.weight(1f))
             StatCard("Saved Chats", "$savedChatCount", Modifier.weight(1f))
+        }
+
+        Text("DATA & BACKUP", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
+        ) {
+            ActionRow("Export All Chats (.md)", onExportChats)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = savedChatCount > 0) { confirmClear = true }
+                    .padding(horizontal = 14.dp, vertical = 13.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Clear All Chats",
+                    fontSize = 14.sp,
+                    color = if (savedChatCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
 
         Column(
@@ -2646,15 +2902,26 @@ private fun ProfileScreen(
                 .background(MaterialTheme.colorScheme.surface)
                 .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
                 .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text("About FahmLLM", fontWeight = FontWeight.SemiBold)
             Text("Version $APP_VERSION • Offline arm64-v8a", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("Built by fahm-codes", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             Text("Powered by llama.cpp (MIT)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(4.dp))
-            FooterPill("GitHub", filled = true, onClick = onOpenGitHub)
+            if (isCheckingUpdate) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+            }
+            if (updateStatus != null) {
+                Text(updateStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.height(2.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FooterPill("Check Updates", filled = true, onClick = onCheckUpdates)
+                FooterPill("GitHub", filled = false, onClick = onOpenGitHub)
+                FooterPill("Builds", filled = false, onClick = onOpenBuilds)
+            }
         }
+        Spacer(Modifier.height(12.dp))
     }
 }
 
