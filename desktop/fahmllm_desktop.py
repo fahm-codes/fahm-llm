@@ -27,7 +27,7 @@ import urllib.request
 import webbrowser
 import zipfile
 
-APP_VERSION = "2.5.4"
+APP_VERSION = "2.5.4.1"
 GITHUB_REPO = "fahm-codes/fahm-llm"
 GITHUB_REPO_URL = f"https://github.com/{GITHUB_REPO}"
 SUPPORT_NUMBER = "01896476174"
@@ -671,10 +671,11 @@ class DesktopAPI:
         try:
             rel = _http_get_json(f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest", timeout=6)
             tag = rel.get("tag_name", "")
-            vm = re.search(r"(\d+\.\d+\.\d+)", tag)
+            vm = re.search(r"(\d+(?:\.\d+)+)", tag)
             r_parts = [int(x) for x in vm.group(1).split(".")] if vm else []
             c_parts = [int(x) for x in APP_VERSION.split(".") if x.isdigit()]
-            newer = bool(r_parts) and tuple(r_parts) > tuple(c_parts + [0] * (3 - len(c_parts)))
+            max_len = max(len(r_parts), len(c_parts))
+            newer = bool(r_parts) and tuple(r_parts + [0] * (max_len - len(r_parts))) > tuple(c_parts + [0] * (max_len - len(c_parts)))
             exe_url = rel.get("html_url", f"{GITHUB_REPO_URL}/releases/latest")
             for a in rel.get("assets", []):
                 if a.get("name", "").lower().endswith(".exe"):

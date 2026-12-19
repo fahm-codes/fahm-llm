@@ -189,17 +189,42 @@
     </div>
   </div>
 
-  <!-- Support Modal -->
+  <!-- Redesigned Support Modal (matched FahmLLM Dark / Light palette) -->
   <div id="supportModal" class="modal-bg" onclick="if(event.target===this) closeModal('supportModal')">
-    <div class="modal">
-      <div class="row-between"><strong>Support Developer</strong><button onclick="closeModal('supportModal')">✕</button></div>
-      <div class="muted">FahmLLM is free and ad-free. If it helps you, you can buy <strong>fahm-codes</strong> a coffee.</div>
-      <div class="card" style="flex-direction:row; justify-content:space-between; align-items:center;">
-        <strong style="font-size:16px;" id="supNum">01896476174</strong>
-        <button class="pill cta" onclick="copyText('01896476174'); toast('Number copied')">Copy</button>
+    <div class="modal" style="max-width:392px; padding:0; gap:0; border-radius:24px; overflow:hidden;">
+      <div class="row-between" style="padding:16px 14px 12px 18px; border-bottom:1px solid var(--border); align-items:center;">
+        <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
+          <div id="supHeroIcon" style="width:44px; height:44px; border-radius:14px; background:var(--elevated); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0;">☕</div>
+          <div style="min-width:0;">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <strong style="font-size:15.5px; white-space:nowrap;">Support fahm-codes</strong>
+              <span id="supAmtBadge" class="sb-badge" style="background:var(--elevated); border:1px solid var(--border); color:var(--text); font-weight:600;">৳100</span>
+            </div>
+            <div id="supHeroMsg" class="muted" style="font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Keeps the late-night builds alive</div>
+          </div>
+        </div>
+        <button class="icon-btn" style="width:30px;height:30px;flex-shrink:0;" onclick="closeModal('supportModal')">✕</button>
       </div>
-      <div class="pills">
-        <span class="pill solid">bKash</span><span class="pill solid">Nagad</span><span class="pill solid">Rocket</span><span class="pill solid">Upay</span>
+      <div style="padding:16px; display:flex; flex-direction:column; gap:10px;">
+        <div id="supTiers" style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px;"></div>
+        <div id="supCustomRow" style="display:none; align-items:center; gap:8px; padding:7px 12px; border-radius:12px; background:var(--elevated); border:1px solid var(--text);">
+          <span style="font-weight:600; font-size:13px;">৳</span>
+          <input id="supCustomInput" type="number" min="10" placeholder="Enter amount (e.g. 500)" oninput="updateSupportCard()" style="flex:1; background:transparent; border:none; outline:none; font-size:13px; color:var(--text);" />
+          <span class="muted" style="font-size:11px;">BDT</span>
+        </div>
+        <div id="supMethods" style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px;"></div>
+        <button type="button" onclick="copySupportNumber()" style="width:100%; border-radius:16px; background:var(--elevated); border:1px solid var(--border); padding:11px 14px; display:flex; align-items:center; justify-content:space-between; gap:8px; text-align:left;">
+          <div>
+            <div id="supMeta" class="muted" style="font-size:11.5px;">bKash Personal · Send Money</div>
+            <strong id="supNum" style="font-family:'Cascadia Code',Consolas,monospace; font-size:18.5px; letter-spacing:0.04em;">01896476174</strong>
+          </div>
+          <span id="supCopyInline" class="pill solid" style="background:var(--surface); color:var(--text); font-weight:600;">Copy</span>
+        </button>
+        <button id="supCopyBtn" class="btn" style="width:100%; padding:11px 16px;" onclick="copySupportNumber()">Copy Number · Send ৳100 via bKash</button>
+        <div class="row-between" style="font-size:11.5px; color:var(--muted); padding:2px 4px;">
+          <span>100% optional · Zero ads</span>
+          <button onclick="openExternal(boot.githubUrl)" style="color:var(--muted); text-decoration:underline; font-size:11.5px;">Star on GitHub</button>
+        </div>
       </div>
     </div>
   </div>
@@ -220,7 +245,7 @@
     <aside id="sidebar" class="sidebar">
       <div class="sb-head">
         <div class="sb-brand"><img src="../assets/fahmllm_icon.png" alt="FahmLLM" /><span>FahmLLM</span></div>
-        <span id="verLabel" class="muted" style="font-size:11px;">v2.5.4</span>
+        <span id="verLabel" class="muted" style="font-size:11px;">v2.5.4.1</span>
       </div>
       <div class="sb-scroll">
         <button class="sb-new" onclick="newChat()">＋ <span>New Chat</span></button>
@@ -232,7 +257,7 @@
         <button class="sb-item" onclick="modelsTab='api'; go('models')"><span>API Key (Cloud)</span><span id="sbApiBadge" class="sb-badge">Off</span></button>
         <button class="sb-item" onclick="go('settings')"><span>Settings</span></button>
         <button class="sb-item" onclick="go('feedback')"><span>Feedback / Report Bug</span></button>
-        <button class="sb-item" onclick="toggleSidebar(false); openModal('supportModal')"><span>Buy a Coffee</span></button>
+        <button class="sb-item" onclick="toggleSidebar(false); openModal('supportModal')"><span>Support fahm-codes</span></button>
 
         <div class="sb-label"><span>CHAT HISTORY</span><button onclick="go('history')" style="color:var(--text); text-decoration:underline; font-size:11px;">All</button></div>
         <div id="sbHistory"></div>
@@ -286,7 +311,7 @@
 
   <script>
     const hasPy = () => !!(window.pywebview && window.pywebview.api);
-    let boot = { version: "2.5.4", presets: [], models: [], loadedModel: "", engineReady: false, freeStorage: "—", modelsDir: "", githubUrl: "https://github.com/fahm-codes/fahm-llm", supportNumber: "01896476174" };
+    let boot = { version: "2.5.4.1", presets: [], models: [], loadedModel: "", engineReady: false, freeStorage: "—", modelsDir: "", githubUrl: "https://github.com/fahm-codes/fahm-llm", supportNumber: "01896476174" };
     let state = {
       settings: { userName: "", themeMode: "dark", systemPrompt: "You are FahmLLM, a helpful AI assistant.", temperature: 0.7, maxTokens: 1024, contextSize: 4096, threads: 4, gpuLayers: 0, mode: "local", apiBaseUrl: "https://openrouter.ai/api/v1", apiKey: "", apiModel: "deepseek/deepseek-r1:free" },
       plugins: [], projects: [], tasks: [], notes: [], threads: []
@@ -331,7 +356,68 @@
     }
     function copyText(t) { navigator.clipboard?.writeText(t); }
     function openExternal(url) { hasPy() ? window.pywebview.api.open_url(url) : window.open(url, "_blank"); }
-    function openModal(id) { document.getElementById(id).classList.add("open"); if (id === "notebookModal") renderNotesList(); }
+    let supTierIdx = 1;
+    let supMethodIdx = 0;
+    let supCopyTimer = null;
+    const supTiers = [
+      { id: "tea", icon: "🍵", amount: "৳50", label: "Tea", msg: "A warm cup while fixing bugs" },
+      { id: "coffee", icon: "☕", amount: "৳100", label: "Coffee", msg: "Keeps the late-night builds alive" },
+      { id: "fuel", icon: "⚡", amount: "৳250", label: "Fuel", msg: "Boosts new PC & Android releases" },
+      { id: "custom", icon: "✨", amount: "Any", label: "Custom", msg: "Any amount means a lot — thank you!" },
+    ];
+    const supMethods = [
+      { name: "bKash", color: "#E2136E" },
+      { name: "Nagad", color: "#F7941D" },
+      { name: "Rocket", color: "#8C3494" },
+      { name: "Upay", color: "#16A34A" },
+    ];
+    function getSupportAmt() {
+      const t = supTiers[supTierIdx];
+      if (t.id !== "custom") return t.amount;
+      const v = (document.getElementById("supCustomInput")?.value || "").replace(/\D/g, "").slice(0, 6);
+      return v ? `৳${v}` : "Any amount";
+    }
+    function updateSupportCard() {
+      const t = supTiers[supTierIdx];
+      const m = supMethods[supMethodIdx];
+      const amt = getSupportAmt();
+      document.getElementById("supHeroIcon").textContent = t.icon;
+      document.getElementById("supHeroMsg").textContent = t.msg;
+      document.getElementById("supAmtBadge").textContent = amt === "Any amount" ? "Custom" : amt;
+      document.getElementById("supMeta").textContent = `${m.name} Personal · Send Money`;
+      document.getElementById("supNum").textContent = boot.supportNumber;
+      document.getElementById("supCustomRow").style.display = t.id === "custom" ? "flex" : "none";
+      const btn = document.getElementById("supCopyBtn");
+      if (btn && !supCopyTimer) {
+        btn.textContent = amt === "Any amount" ? `Copy Number · via ${m.name}` : `Copy Number · Send ${amt} via ${m.name}`;
+      }
+    }
+    function renderSupportModal() {
+      const te = document.getElementById("supTiers");
+      const me = document.getElementById("supMethods");
+      if (!te || !me) return;
+      te.innerHTML = supTiers.map((x, i) => `<button onclick="supTierIdx=${i};renderSupportModal();" style="padding:8px 4px;border-radius:14px;border:1px solid ${i===supTierIdx?'var(--text)':'var(--border)'};background:${i===supTierIdx?'var(--elevated)':'transparent'};text-align:center;color:${i===supTierIdx?'var(--text)':'var(--muted)'};"><div style="font-size:16px;line-height:1.1;">${x.icon}</div><div style="font-size:11.5px;font-weight:600;margin-top:2px;">${x.label}</div><div class="muted" style="font-size:10.5px;">${x.amount}</div></button>`).join("");
+      me.innerHTML = supMethods.map((x, i) => `<button onclick="supMethodIdx=${i};renderSupportModal();" style="padding:7px 4px;border-radius:99px;border:1px solid ${i===supMethodIdx?x.color:'var(--border)'};background:${i===supMethodIdx?'var(--elevated)':'transparent'};display:flex;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:${i===supMethodIdx?'600':'400'};color:${i===supMethodIdx?'var(--text)':'var(--muted)'};"><span style="width:6px;height:6px;border-radius:99px;background:${x.color};"></span>${x.name}</button>`).join("");
+      updateSupportCard();
+    }
+    function copySupportNumber() {
+      copyText(boot.supportNumber);
+      const m = supMethods[supMethodIdx];
+      const amt = getSupportAmt();
+      const inline = document.getElementById("supCopyInline");
+      const btn = document.getElementById("supCopyBtn");
+      if (inline) inline.textContent = "Copied ✓";
+      if (btn) btn.textContent = `Copied ${boot.supportNumber} ✓ · Open ${m.name}${amt!=='Any amount'?' ('+amt+')':''}`;
+      toast(`${m.name} number copied`);
+      clearTimeout(supCopyTimer);
+      supCopyTimer = setTimeout(() => {
+        supCopyTimer = null;
+        if (inline) inline.textContent = "Copy";
+        updateSupportCard();
+      }, 2200);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); if (id === "notebookModal") renderNotesList(); if (id === "supportModal") renderSupportModal(); }
     function closeModal(id) { document.getElementById(id).classList.remove("open"); }
     function toggleSidebar(open) {
       document.getElementById("sidebar").classList.toggle("open", open);
@@ -942,7 +1028,7 @@
           <div class="muted">Version ${boot.version} • Windows x64 • Built by fahm-codes</div>
           <div class="pills">
             <button class="pill cta" onclick="checkUpdatesUI()">Check Updates</button>
-            <button class="pill solid" onclick="openModal('supportModal')">Buy a Coffee</button>
+            <button class="pill solid" onclick="openModal('supportModal')">Support fahm-codes</button>
             <button class="pill" onclick="openExternal(boot.githubUrl)">GitHub</button>
           </div>
         </div>

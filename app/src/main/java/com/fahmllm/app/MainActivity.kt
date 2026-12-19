@@ -72,6 +72,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
@@ -142,6 +143,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -149,6 +151,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.compose.runtime.SideEffect
@@ -168,7 +172,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 import org.json.JSONObject
 
-private const val APP_VERSION = "2.5.4"
+private const val APP_VERSION = "2.5.4.1"
 private const val SUPPORT_NUMBER = "01896476174"
 private const val GITHUB_REPO_URL = "https://github.com/fahm-codes/fahm-llm"
 
@@ -1037,7 +1041,7 @@ private fun FahmLlmApp(
                             DrawerNavRow("Models", "${localModels.size}") { navigateTo(AppPage.MODELS) }
                             DrawerNavRow("Settings", null) { navigateTo(AppPage.SETTINGS) }
                             DrawerNavRow("Feedback / Report Bug", null) { navigateTo(AppPage.FEEDBACK) }
-                            DrawerNavRow("Buy a Coffee", null) {
+                            DrawerNavRow("Support fahm-codes", null) {
                                 scope.launch { drawerState.close() }
                                 showSupportDialog = true
                             }
@@ -1498,51 +1502,12 @@ private fun FahmLlmApp(
             }
         }
 
-        // Support Developer / Buy a Coffee dialog
+        // Redesigned Support fahm-codes / Creator Tip card
         if (showSupportDialog) {
-            AlertDialog(
-                onDismissRequest = { showSupportDialog = false },
-                containerColor = MaterialTheme.colorScheme.surface,
-                title = { Text("Support Developer", fontSize = 17.sp, fontWeight = FontWeight.SemiBold) },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            "FahmLLM is free and ad-free. If it helps you, you can buy fahm-codes a coffee.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(SUPPORT_NUMBER, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                            FooterPill("Copy", filled = true) { copyText(SUPPORT_NUMBER) }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf("bKash", "Nagad", "Rocket", "Upay").forEach { method ->
-                                Text(
-                                    method,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                                        .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                                        .padding(horizontal = 9.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = { showSupportDialog = false }) { Text("Close") }
-                }
+            SupportDeveloperDialog(
+                onDismiss = { showSupportDialog = false },
+                onCopy = { text -> copyText(text) },
+                onOpenGitHub = { openExternalUrl(GITHUB_REPO_URL) }
             )
         }
 
@@ -3052,7 +3017,7 @@ private fun ProfileScreen(
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
             ActionRow("Feedback / Report Bug", onOpenFeedback)
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-            ActionRow("Buy a Coffee ($SUPPORT_NUMBER)", onOpenSupport)
+            ActionRow("Support fahm-codes", onOpenSupport)
         }
 
         Column(
@@ -3188,6 +3153,336 @@ private fun FeedbackScreen(
 
         OutlinedButton(onClick = { onCopy(buildBody()) }, shape = CircleShape, modifier = Modifier.fillMaxWidth()) {
             Text("Copy Report (Offline)")
+        }
+    }
+}
+
+@Composable
+private fun SupportDeveloperDialog(
+    onDismiss: () -> Unit,
+    onCopy: (String) -> Unit,
+    onOpenGitHub: () -> Unit
+) {
+    data class TipTier(val id: String, val icon: String, val label: String, val amount: String, val msg: String)
+
+    val tiers = remember {
+        listOf(
+            TipTier("tea", "🍵", "Tea", "৳50", "A warm cup while fixing bugs"),
+            TipTier("coffee", "☕", "Coffee", "৳100", "Keeps the late-night builds alive"),
+            TipTier("fuel", "⚡", "Fuel", "৳250", "Boosts new PC & Android releases"),
+            TipTier("custom", "✨", "Custom", "Any", "Any amount means a lot — thank you!")
+        )
+    }
+    val methods = remember {
+        listOf(
+            "bKash" to Color(0xFFE2136E),
+            "Nagad" to Color(0xFFF7941D),
+            "Rocket" to Color(0xFF8C3494),
+            "Upay" to Color(0xFF16A34A)
+        )
+    }
+    var selectedTier by remember { mutableIntStateOf(1) }
+    var selectedMethod by remember { mutableIntStateOf(0) }
+    var customAmount by remember { mutableStateOf("") }
+    var copied by remember { mutableStateOf(false) }
+
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(2200)
+            copied = false
+        }
+    }
+
+    val tier = tiers[selectedTier]
+    val (methodName, methodColor) = methods[selectedMethod]
+    val displayAmount = if (tier.id == "custom") {
+        val cleaned = customAmount.filter { it.isDigit() }.take(6)
+        if (cleaned.isNotEmpty()) "৳$cleaned" else "Any amount"
+    } else {
+        tier.amount
+    }
+    val strongBorder = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
+        ) {
+            // Hero row matching FahmLLM Dark / Light palette
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 18.dp, end = 12.dp, top = 16.dp, bottom = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(tier.icon, fontSize = 20.sp)
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Support fahm-codes", fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Text(
+                                if (displayAmount == "Any amount") "Custom" else displayAmount,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
+                        Text(
+                            tier.msg,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                IconButton(onClick = onDismiss, modifier = Modifier.size(30.dp)) {
+                    Icon(
+                        Icons.Filled.Close,
+                        contentDescription = "Close",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                // Tier selector: Tea / Coffee / Fuel / Custom
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    tiers.forEachIndexed { idx, item ->
+                        val active = idx == selectedTier
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (active) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
+                                .border(
+                                    1.dp,
+                                    if (active) strongBorder else MaterialTheme.colorScheme.outline,
+                                    RoundedCornerShape(14.dp)
+                                )
+                                .clickable { selectedTier = idx }
+                                .padding(vertical = 8.dp, horizontal = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(1.dp)
+                        ) {
+                            Text(item.icon, fontSize = 16.sp)
+                            Text(
+                                item.label,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                item.amount,
+                                fontSize = 10.5.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+
+                // Live custom BDT input
+                if (tier.id == "custom") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .border(1.dp, strongBorder, RoundedCornerShape(12.dp))
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("৳", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        BasicTextField(
+                            value = customAmount,
+                            onValueChange = { next -> customAmount = next.filter { it.isDigit() }.take(6) },
+                            singleLine = true,
+                            textStyle = TextStyle(
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontSize = 13.sp,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
+                            modifier = Modifier.weight(1f),
+                            decorationBox = { inner ->
+                                if (customAmount.isEmpty()) {
+                                    Text(
+                                        "Enter amount (e.g. 500)",
+                                        fontSize = 12.5.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                inner()
+                            }
+                        )
+                        Text("BDT", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+
+                // Payment method pills with subtle brand dot
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    methods.forEachIndexed { idx, (name, dotColor) ->
+                        val active = idx == selectedMethod
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(CircleShape)
+                                .background(if (active) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
+                                .border(
+                                    1.dp,
+                                    if (active) dotColor else MaterialTheme.colorScheme.outline,
+                                    CircleShape
+                                )
+                                .clickable { selectedMethod = idx }
+                                .padding(vertical = 7.dp, horizontal = 4.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(dotColor)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                name,
+                                fontSize = 11.sp,
+                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+
+                // One-tap copy strip
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
+                        .clickable {
+                            onCopy(SUPPORT_NUMBER)
+                            copied = true
+                        }
+                        .padding(horizontal = 14.dp, vertical = 11.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            "$methodName Personal · Send Money",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            SUPPORT_NUMBER,
+                            style = TextStyle(
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 18.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.8.sp,
+                                fontFeatureSettings = "tnum"
+                            )
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surface)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                            .padding(horizontal = 11.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            if (copied) Icons.Filled.Check else Icons.Filled.ContentCopy,
+                            contentDescription = null,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(if (copied) "Copied" else "Copy", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+
+                // Primary FahmLLM CTA
+                Button(
+                    onClick = {
+                        onCopy(SUPPORT_NUMBER)
+                        copied = true
+                    },
+                    shape = CircleShape,
+                    modifier = Modifier.fillMaxWidth().height(44.dp)
+                ) {
+                    Text(
+                        when {
+                            copied && displayAmount != "Any amount" -> "Copied $SUPPORT_NUMBER ✓ · Open $methodName ($displayAmount)"
+                            copied -> "Copied $SUPPORT_NUMBER ✓ · Open $methodName"
+                            displayAmount != "Any amount" -> "Copy Number · Send $displayAmount via $methodName"
+                            else -> "Copy Number · via $methodName"
+                        },
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                // Footer row
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "100% optional · Zero ads",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        "Star on GitHub",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.clickable(onClick = onOpenGitHub)
+                    )
+                }
+            }
         }
     }
 }

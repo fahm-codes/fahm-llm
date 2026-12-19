@@ -13,8 +13,8 @@ android {
         applicationId = "com.fahmllm.app"
         minSdk = 28
         targetSdk = 35
-        versionCode = 13
-        versionName = "2.5.4"
+        versionCode = 14
+        versionName = "2.5.4.1"
 
         ndk {
             // Target arm64-v8a only (optimal for Snapdragon 8 Gen 5 and keeps APK small).
