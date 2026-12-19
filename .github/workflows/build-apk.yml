@@ -53,11 +53,19 @@ jobs:
       - name: Configure persistent signing keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "${{ runner.temp }}/fahmllm.keystore"
-            echo "KEYSTORE_PATH=${{ runner.temp }}/fahmllm.keystore" >> "$GITHUB_ENV"
-            echo "Using persistent signing keystore (in-place Update enabled)."
+            KS_FILE="${{ runner.temp }}/fahmllm.keystore"
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KS_FILE"
+            if [ ! -s "$KS_FILE" ]; then
+              echo "::error::Decoded keystore file is empty. Check ANDROID_KEYSTORE_BASE64 secret."
+              exit 1
+            fi
+            keytool -list -keystore "$KS_FILE" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null
+            echo "KEYSTORE_PATH=$KS_FILE" >> "$GITHUB_ENV"
+            echo "Using persistent signing keystore (verified alias: $KEY_ALIAS)."
           else
             echo "::warning::ANDROID_KEYSTORE_BASE64 secret not set. Using ephemeral debug keystore (Android will not offer Update over older installs)."
           fi
