@@ -171,5 +171,13 @@ app/src/main/
 ---
 
 <div align="center">
+  <p><strong>Support Developer (Optional)</strong></p>
+  <p>FahmLLM is free and ad-free. Buy <strong>fahm-codes</strong> a coffee:</p>
+  <p><code>01896476174</code> &nbsp;·&nbsp; bKash · Nagad · Rocket · Upay</p>
+</div>
+
+---
+
+<div align="center">
   <sub>Built by <strong>fahm-codes</strong> &nbsp;·&nbsp; Powered by <a href="https://github.com/ggml-org/llama.cpp"><code>llama.cpp</code></a> (MIT License)</sub>
 </div>

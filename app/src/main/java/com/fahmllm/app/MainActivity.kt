@@ -168,7 +168,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 import org.json.JSONObject
 
-private const val APP_VERSION = "2.5.2"
+private const val APP_VERSION = "2.5.3"
+private const val SUPPORT_NUMBER = "01896476174"
 private const val GITHUB_REPO_URL = "https://github.com/fahm-codes/fahm-llm"
 
 private val StatusGreenDark = Color(0xFF4ADE80)
@@ -451,6 +452,7 @@ private fun FahmLlmApp(
     var connectorMenuOpen by remember { mutableStateOf(false) }
     val pendingAttachments = remember { mutableStateListOf<AttachmentItem>() }
     var showNotebookModal by remember { mutableStateOf(false) }
+    var showSupportDialog by remember { mutableStateOf(false) }
     var showVoiceCall by remember { mutableStateOf(false) }
     var voiceCallMuted by remember { mutableStateOf(false) }
     var voiceCallStatus by remember { mutableStateOf("Listening…") }
@@ -946,7 +948,7 @@ private fun FahmLlmApp(
 
     // Handle Android system Back button/gesture properly instead of exiting from sub-pages.
     BackHandler(
-        enabled = showVoiceCall || showNotebookModal || attachMenuOpen || connectorMenuOpen ||
+        enabled = showVoiceCall || showSupportDialog || showNotebookModal || attachMenuOpen || connectorMenuOpen ||
             drawerState.isOpen || currentPage != AppPage.CHAT
     ) {
         when {
@@ -955,6 +957,7 @@ private fun FahmLlmApp(
                 voiceManager.stopListening()
                 voiceManager.stopSpeaking()
             }
+            showSupportDialog -> showSupportDialog = false
             showNotebookModal -> showNotebookModal = false
             attachMenuOpen -> attachMenuOpen = false
             connectorMenuOpen -> connectorMenuOpen = false
@@ -1034,6 +1037,10 @@ private fun FahmLlmApp(
                             DrawerNavRow("Models", "${localModels.size}") { navigateTo(AppPage.MODELS) }
                             DrawerNavRow("Settings", null) { navigateTo(AppPage.SETTINGS) }
                             DrawerNavRow("Feedback / Report Bug", null) { navigateTo(AppPage.FEEDBACK) }
+                            DrawerNavRow("Buy a Coffee", null) {
+                                scope.launch { drawerState.close() }
+                                showSupportDialog = true
+                            }
 
                             Spacer(Modifier.height(10.dp))
                             Row(
@@ -1472,6 +1479,7 @@ private fun FahmLlmApp(
                             onOpenModels = { navigateTo(AppPage.MODELS) },
                             onOpenSettings = { navigateTo(AppPage.SETTINGS) },
                             onOpenFeedback = { navigateTo(AppPage.FEEDBACK) },
+                            onOpenSupport = { showSupportDialog = true },
                             onOpenGitHub = { openExternalUrl(GITHUB_REPO_URL) },
                             onOpenBuilds = { openExternalUrl("$GITHUB_REPO_URL/actions") }
                         )
@@ -1488,6 +1496,54 @@ private fun FahmLlmApp(
                     }
                 }
             }
+        }
+
+        // Support Developer / Buy a Coffee dialog
+        if (showSupportDialog) {
+            AlertDialog(
+                onDismissRequest = { showSupportDialog = false },
+                containerColor = MaterialTheme.colorScheme.surface,
+                title = { Text("Support Developer", fontSize = 17.sp, fontWeight = FontWeight.SemiBold) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            "FahmLLM is free and ad-free. If it helps you, you can buy fahm-codes a coffee.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(SUPPORT_NUMBER, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                            FooterPill("Copy", filled = true) { copyText(SUPPORT_NUMBER) }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("bKash", "Nagad", "Rocket", "Upay").forEach { method ->
+                                Text(
+                                    method,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                        .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                                        .padding(horizontal = 9.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showSupportDialog = false }) { Text("Close") }
+                }
+            )
         }
 
         // Notebook Picker Modal
@@ -2871,6 +2927,7 @@ private fun ProfileScreen(
     onOpenModels: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenFeedback: () -> Unit,
+    onOpenSupport: () -> Unit,
     onOpenGitHub: () -> Unit,
     onOpenBuilds: () -> Unit
 ) {
@@ -2994,6 +3051,8 @@ private fun ProfileScreen(
             ActionRow("Inference Settings", onOpenSettings)
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
             ActionRow("Feedback / Report Bug", onOpenFeedback)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            ActionRow("Buy a Coffee ($SUPPORT_NUMBER)", onOpenSupport)
         }
 
         Column(
