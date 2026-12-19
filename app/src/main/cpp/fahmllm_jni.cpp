@@ -148,7 +148,7 @@ Java_com_fahmllm_app_LlamaEngine_nativeLoadModel(
 
     llama_model_params mparams = llama_model_default_params();
     mparams.n_gpu_layers = 0; // CPU backend; ponytail: add Vulkan/OpenCL later for GPU offload.
-    mparams.use_mmap = true;
+    mparams.load_mode = LLAMA_LOAD_MODE_MMAP;
 
     llama_model* model = llama_model_load_from_file(path.c_str(), mparams);
     if (!model) {
