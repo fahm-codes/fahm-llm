@@ -27,7 +27,7 @@ import urllib.request
 import webbrowser
 import zipfile
 
-APP_VERSION = "2.5.3"
+APP_VERSION = "2.5.4"
 GITHUB_REPO = "fahm-codes/fahm-llm"
 GITHUB_REPO_URL = f"https://github.com/{GITHUB_REPO}"
 SUPPORT_NUMBER = "01896476174"

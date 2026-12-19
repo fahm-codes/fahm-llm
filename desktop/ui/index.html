@@ -220,7 +220,7 @@
     <aside id="sidebar" class="sidebar">
       <div class="sb-head">
         <div class="sb-brand"><img src="../assets/fahmllm_icon.png" alt="FahmLLM" /><span>FahmLLM</span></div>
-        <span id="verLabel" class="muted" style="font-size:11px;">v2.5.3</span>
+        <span id="verLabel" class="muted" style="font-size:11px;">v2.5.4</span>
       </div>
       <div class="sb-scroll">
         <button class="sb-new" onclick="newChat()">＋ <span>New Chat</span></button>
@@ -286,7 +286,7 @@
 
   <script>
     const hasPy = () => !!(window.pywebview && window.pywebview.api);
-    let boot = { version: "2.5.3", presets: [], models: [], loadedModel: "", engineReady: false, freeStorage: "—", modelsDir: "", githubUrl: "https://github.com/fahm-codes/fahm-llm", supportNumber: "01896476174" };
+    let boot = { version: "2.5.4", presets: [], models: [], loadedModel: "", engineReady: false, freeStorage: "—", modelsDir: "", githubUrl: "https://github.com/fahm-codes/fahm-llm", supportNumber: "01896476174" };
     let state = {
       settings: { userName: "", themeMode: "dark", systemPrompt: "You are FahmLLM, a helpful AI assistant.", temperature: 0.7, maxTokens: 1024, contextSize: 4096, threads: 4, gpuLayers: 0, mode: "local", apiBaseUrl: "https://openrouter.ai/api/v1", apiKey: "", apiModel: "deepseek/deepseek-r1:free" },
       plugins: [], projects: [], tasks: [], notes: [], threads: []

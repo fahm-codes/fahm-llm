@@ -168,7 +168,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 import org.json.JSONObject
 
-private const val APP_VERSION = "2.5.3"
+private const val APP_VERSION = "2.5.4"
 private const val SUPPORT_NUMBER = "01896476174"
 private const val GITHUB_REPO_URL = "https://github.com/fahm-codes/fahm-llm"
 
