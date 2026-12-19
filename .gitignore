@@ -17,8 +17,15 @@ llama.cpp/
 # Built artifacts
 *.apk
 *.aab
+*.exe
 *.keystore
 *.jks
+
+# Python / PyInstaller
+__pycache__/
+*.pyc
+dist/
+*.spec
 
 # OS
 .DS_Store

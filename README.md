@@ -1,18 +1,21 @@
 <div align="center">
   <img src="docs/fahmllm_logo_universal.png" alt="FahmLLM" width="340" />
   <br />
-  <p><strong>Private, offline-first local LLM app for Android — powered by <code>llama.cpp</code>.</strong></p>
+  <p><strong>Private, offline-first local LLM app for Android &amp; Windows — powered by <code>llama.cpp</code>.</strong></p>
 
   <p>
     <a href="https://github.com/fahm-codes/fahm-llm/releases/latest"><img src="https://img.shields.io/github/v/release/fahm-codes/fahm-llm?style=flat-square&color=0891b2&label=release" alt="Latest Release" /></a>
-    <a href="https://github.com/fahm-codes/fahm-llm/actions/workflows/build-apk.yml"><img src="https://img.shields.io/github/actions/workflow/status/fahm-codes/fahm-llm/build-apk.yml?style=flat-square&label=build" alt="Build Status" /></a>
-    <img src="https://img.shields.io/badge/platform-Android%209%2B%20%7C%20arm64--v8a-18181b?style=flat-square" alt="Platform" />
-    <img src="https://img.shields.io/badge/engine-llama.cpp%20v1.0.0-18181b?style=flat-square" alt="Engine" />
+    <a href="https://github.com/fahm-codes/fahm-llm/actions/workflows/build-apk.yml"><img src="https://img.shields.io/github/actions/workflow/status/fahm-codes/fahm-llm/build-apk.yml?style=flat-square&label=android" alt="Android Build Status" /></a>
+    <a href="https://github.com/fahm-codes/fahm-llm/actions/workflows/build-windows.yml"><img src="https://img.shields.io/github/actions/workflow/status/fahm-codes/fahm-llm/build-windows.yml?style=flat-square&label=windows" alt="Windows Build Status" /></a>
+    <img src="https://img.shields.io/badge/platform-Android%209%2B%20%7C%20Windows%2010%2F11-18181b?style=flat-square" alt="Platform" />
+    <img src="https://img.shields.io/badge/engine-llama.cpp-18181b?style=flat-square" alt="Engine" />
     <img src="https://img.shields.io/badge/server-%240%20%2F%20on--device-16a34a?style=flat-square" alt="Zero Server" />
   </p>
 
   <p>
-    <a href="https://github.com/fahm-codes/fahm-llm/releases/latest"><strong>Download Latest APK</strong></a>
+    <a href="https://github.com/fahm-codes/fahm-llm/releases/latest"><strong>Download APK / EXE</strong></a>
+    &nbsp;·&nbsp;
+    <a href="#windows-desktop">Windows PC</a>
     &nbsp;·&nbsp;
     <a href="#features">Features</a>
     &nbsp;·&nbsp;
@@ -72,12 +75,27 @@ flowchart LR
 
 ---
 
-## Quick Start
+## Quick Start (Android)
 
 1. Download **`FahmLLM-arm64.apk`** from [**GitHub Releases**](https://github.com/fahm-codes/fahm-llm/releases/latest) *(no GitHub account needed)*.
 2. Install the APK on your Android phone (allow **Install from this source** if prompted).
 3. Open **Models** → tap **Get** on any preset below (resumable HTTPS) or import a local `.gguf` file.
 4. Tap **Load** and chat **100% offline**.
+
+---
+
+## Windows Desktop
+
+Same minimal Kimi-style matte UI (`Dark / Light`), custom logo, all 15 verified `.gguf` presets, offline + online plugins, Projects, Task Center, Notebook, and `.md` export — packaged as a portable single-file **`.exe`**.
+
+- **Download:** `FahmLLM-Windows-x64.exe` from [**GitHub Releases**](https://github.com/fahm-codes/fahm-llm/releases/latest) *(built via [GitHub Actions](.github/workflows/build-windows.yml))*
+- **Requires:** Windows 10/11 (64-bit) with Edge WebView2 *(preinstalled on Windows 11 and modern Windows 10)*
+- **Local Engine:** Open **Models** → click **Install Engine** once to download official prebuilt `llama-server.exe` (**Vulkan GPU** or CPU fallback) from `ggml-org/llama.cpp`
+- **GPU Acceleration:** Adjust **GPU Layers (`-ngl`)** in **Settings** (`0` = CPU only, `20–60` = Vulkan GPU)
+- **Cloud / Ollama Mode (Optional):** Switch **Inference Mode** in **Settings** to connect any OpenAI-compatible API (`OpenRouter`, `Groq`, `Gemini`, or local `Ollama`) using your own key
+- **Data Storage:** Chats & settings stay in `%APPDATA%\FahmLLM\`; models & engine live in `%LOCALAPPDATA%\FahmLLM\`
+
+> **Windows SmartScreen note:** Because the `.exe` is free and unsigned, Windows may show *"Windows protected your PC"* on first launch — click **More info → Run anyway** (or build from `desktop/` yourself).
 
 ---
 

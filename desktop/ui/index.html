@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FahmLLM Desktop</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root, .theme-dark {
+      --bg: #121212;
+      --surface: #181819;
+      --elevated: #202022;
+      --text: #ececed;
+      --muted: #8e8e93;
+      --cta-bg: #ececed;
+      --cta-fg: #121212;
+      --border: rgba(255,255,255,0.08);
+      --user-bubble: #232325;
+      --error: #e06c75;
+      --ok: #4ade80;
+    }
+    .theme-light {
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --elevated: #f1f1f2;
+      --text: #18181b;
+      --muted: #71717a;
+      --cta-bg: #18181b;
+      --cta-fg: #fafafa;
+      --border: rgba(24,24,27,0.09);
+      --user-bubble: #efeff1;
+      --error: #dc2626;
+      --ok: #16a34a;
+    }
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Bengali", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      overflow: hidden;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.25); border-radius: 99px; }
+    button, input, textarea { font-family: inherit; color: inherit; }
+    button { cursor: pointer; background: none; border: none; }
+    .app { display: flex; height: 100%; position: relative; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 260px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; height: 100%; z-index: 30;
+    }
+    .sb-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; }
+    .sb-brand { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
+    .sb-brand img { width: 24px; height: 24px; object-fit: contain; }
+    .sb-scroll { flex: 1; overflow-y: auto; padding: 0 10px 10px; display: flex; flex-direction: column; gap: 2px; }
+    .sb-new { width: 100%; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--elevated); font-weight: 500; font-size: 13px; margin-bottom: 8px; }
+    .sb-label { font-size: 11px; color: var(--muted); padding: 10px 10px 4px; display: flex; justify-content: space-between; align-items: center; }
+    .sb-item { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 10px; font-size: 13px; text-align: left; }
+    .sb-item:hover, .sb-item.active { background: var(--elevated); }
+    .sb-badge { font-size: 11px; color: var(--muted); background: var(--elevated); padding: 1px 7px; border-radius: 99px; }
+    .sb-hist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+    .sb-model { width: 100%; text-align: left; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sb-foot { border-top: 1px solid var(--border); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .sb-foot-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+    .pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill { font-size: 11px; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border); color: var(--muted); }
+    .pill.solid { background: var(--elevated); color: var(--text); }
+    .pill.cta { background: var(--cta-bg); color: var(--cta-fg); border-color: var(--cta-bg); font-weight: 600; }
+
+    /* Main */
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; height: 100%; position: relative; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; flex-shrink: 0; }
+    .tb-left, .tb-right { display: flex; align-items: center; gap: 6px; }
+    .icon-btn { width: 34px; height: 34px; border-radius: 99px; display: flex; align-items: center; justify-content: center; color: var(--text); }
+    .icon-btn:hover { background: var(--elevated); }
+    .menu-toggle { display: none; }
+    .model-pill { display: flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); font-size: 12.5px; font-weight: 500; max-width: 260px; }
+    .dot { width: 7px; height: 7px; border-radius: 99px; background: var(--muted); flex-shrink: 0; }
+    .dot.ok { background: var(--ok); }
+    .avatar-btn { width: 32px; height: 32px; border-radius: 99px; border: 1px solid var(--border); background: var(--elevated); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px; }
+
+    /* Update banner */
+    .update-bar { margin: 0 16px 6px; padding: 9px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; }
+
+    /* Screen body */
+    .screen { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+    .scroll-page { flex: 1; overflow-y: auto; padding: 16px 22px 28px; width: 100%; max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .sec-label { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; margin-top: 6px; }
+    .muted { color: var(--muted); font-size: 12.5px; }
+    .btn { padding: 8px 16px; border-radius: 99px; background: var(--cta-bg); color: var(--cta-fg); font-weight: 600; font-size: 12.5px; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-out { padding: 7px 14px; border-radius: 99px; border: 1px solid var(--border); background: transparent; color: var(--text); font-size: 12.5px; }
+    .btn-danger { color: var(--error); font-size: 12.5px; padding: 6px 10px; }
+    .inp, .ta { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 9px 12px; font-size: 13px; outline: none; }
+    .ta { resize: vertical; min-height: 76px; }
+    .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .progress-track { width: 100%; height: 5px; border-radius: 99px; background: var(--elevated); overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--cta-bg); transition: width 0.2s ease; }
+
+    /* Chat */
+    .welcome { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; gap: 6px; }
+    .welcome img { width: 64px; height: 64px; object-fit: contain; margin-bottom: 8px; }
+    .welcome h1 { font-size: 24px; font-weight: 600; min-height: 32px; }
+    .welcome .sub { font-size: 14px; opacity: 0.9; min-height: 22px; }
+    .welcome .bn { font-size: 12.5px; color: var(--muted); transition: opacity 0.45s ease; }
+    .chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 560px; margin-top: 20px; }
+    .chip { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 12px 14px; text-align: left; opacity: 0; transform: translateY(10px); transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.22,1,0.36,1); }
+    .chip.show { opacity: 1; transform: translateY(0); }
+    .chip:hover { background: var(--elevated); }
+    .chip b { display: block; font-size: 13px; font-weight: 500; }
+    .chip span { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .chat-list { flex: 1; overflow-y: auto; padding: 12px 22px 18px; display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 820px; margin: 0 auto; }
+    .msg-user-wrap { display: flex; justify-content: flex-end; }
+    .msg-user { max-width: 78%; background: var(--user-bubble); border-radius: 18px 18px 4px 18px; padding: 10px 14px; white-space: pre-wrap; line-height: 1.5; font-size: 13.5px; }
+    .msg-ai { display: flex; flex-direction: column; gap: 6px; }
+    .msg-ai-head { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
+    .msg-ai-body { line-height: 1.65; font-size: 14px; white-space: pre-wrap; word-wrap: break-word; }
+    .msg-ai-foot { display: flex; align-items: center; gap: 12px; font-size: 11.5px; color: var(--muted); }
+    .code-box { background: var(--elevated); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin: 6px 0; }
+    .code-head { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; font-size: 11px; color: var(--muted); border-bottom: 1px solid var(--border); }
+    .code-box pre { padding: 12px; overflow-x: auto; font-family: "Cascadia Code", Consolas, monospace; font-size: 12.5px; line-height: 1.5; }
+    .think-box { background: var(--elevated); border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; font-size: 12.5px; color: var(--muted); }
+    .think-box summary { cursor: pointer; font-weight: 500; }
+    .think-box pre { white-space: pre-wrap; font-family: inherit; margin-top: 6px; }
+
+    /* Two-row composer */
+    .composer-wrap { width: 100%; max-width: 820px; margin: 0 auto; padding: 4px 16px 6px; position: relative; flex-shrink: 0; }
+    .composer { background: var(--elevated); border: 1px solid var(--border); border-radius: 22px; padding: 11px 10px 7px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .composer textarea { width: 100%; background: transparent; border: none; outline: none; resize: none; font-size: 14px; max-height: 140px; min-height: 22px; line-height: 1.45; }
+    .composer-bar { display: flex; align-items: center; gap: 4px; }
+    .comp-btn { width: 32px; height: 32px; border-radius: 99px; display: flex; align-items: center; justify-content: center; position: relative; }
+    .comp-btn:hover { background: rgba(128,128,128,0.14); }
+    .comp-btn svg { transition: transform 0.24s cubic-bezier(0.22,1,0.36,1); }
+    .comp-btn.open svg { transform: rotate(45deg); }
+    .send-btn { width: 34px; height: 34px; border-radius: 99px; background: var(--cta-bg); color: var(--cta-fg); display: flex; align-items: center; justify-content: center; font-weight: 700; }
+    .foot-note { text-align: center; font-size: 9.5px; color: var(--muted); opacity: 0.5; margin-top: 4px; }
+
+    /* Floating popover */
+    .popover { position: absolute; left: 16px; bottom: calc(100% + 4px); width: 242px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 6px; box-shadow: 0 14px 36px rgba(0,0,0,0.35); opacity: 0; transform: translateY(8px) scale(0.94); pointer-events: none; transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22,1,0.36,1); z-index: 25; }
+    .popover.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+    .pop-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 11px; text-align: left; font-size: 13px; }
+    .pop-row:hover { background: var(--elevated); }
+    .att-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+    .att-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); font-size: 11.5px; }
+
+    /* Splash */
+    .splash { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 54px 24px; cursor: pointer; transition: opacity 0.35s ease; }
+    .splash.hide { opacity: 0; pointer-events: none; }
+    .splash-mid { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+    @keyframes riseIn { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .sp-anim { animation: riseIn 0.65s cubic-bezier(0.22,1,0.36,1) both; }
+    .sp-anim-2 { animation: riseIn 0.55s cubic-bezier(0.22,1,0.36,1) 0.25s both; }
+    .sp-anim-3 { animation: riseIn 0.5s cubic-bezier(0.22,1,0.36,1) 0.5s both; }
+
+    /* Modal */
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 60; display: none; align-items: center; justify-content: center; padding: 16px; }
+    .modal-bg.open { display: flex; }
+    .modal { width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .backdrop-sb { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 25; }
+
+    @media (max-width: 780px) {
+      .sidebar { position: fixed; left: 0; top: 0; bottom: 0; transform: translateX(-100%); transition: transform 0.22s ease; }
+      .sidebar.open { transform: translateX(0); }
+      .backdrop-sb.open { display: block; }
+      .menu-toggle { display: flex; }
+      .chips, .grid2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="theme-dark">
+  <!-- Seamless Opening Splash -->
+  <div id="splash" class="splash" onclick="hideSplash()">
+    <div style="font-size:11px; color:var(--muted); opacity:0.6;">Click anywhere to skip</div>
+    <div class="splash-mid">
+      <div class="sp-anim" id="splashLogoWrap"></div>
+      <div class="sp-anim-2">
+        <div style="font-size:16px; font-weight:500;">Welcome! What would you like to do?</div>
+        <div style="font-size:13px; color:var(--muted); margin-top:3px;">স্বাগতম! আজকে কী কাজ করতে চান?</div>
+      </div>
+    </div>
+    <div class="sp-anim-3" style="text-align:center;">
+      <div style="font-size:12px; color:var(--muted);">Built by fahm-codes</div>
+      <div style="font-size:11px; color:var(--muted); opacity:0.55; margin-top:2px;">Offline Local AI • Powered by llama.cpp</div>
+    </div>
+  </div>
+
+  <!-- Support Modal -->
+  <div id="supportModal" class="modal-bg" onclick="if(event.target===this) closeModal('supportModal')">
+    <div class="modal">
+      <div class="row-between"><strong>Support Developer</strong><button onclick="closeModal('supportModal')">✕</button></div>
+      <div class="muted">FahmLLM is free and ad-free. If it helps you, you can buy <strong>fahm-codes</strong> a coffee.</div>
+      <div class="card" style="flex-direction:row; justify-content:space-between; align-items:center;">
+        <strong style="font-size:16px;" id="supNum">01896476174</strong>
+        <button class="pill cta" onclick="copyText('01896476174'); toast('Number copied')">Copy</button>
+      </div>
+      <div class="pills">
+        <span class="pill solid">bKash</span><span class="pill solid">Nagad</span><span class="pill solid">Rocket</span><span class="pill solid">Upay</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notebook Modal -->
+  <div id="notebookModal" class="modal-bg" onclick="if(event.target===this) closeModal('notebookModal')">
+    <div class="modal">
+      <div class="row-between"><strong>Notebook (Offline)</strong><button onclick="closeModal('notebookModal')">✕</button></div>
+      <input id="nbTitle" class="inp" placeholder="Note title…" />
+      <textarea id="nbBody" class="ta" placeholder="Write a quick note…"></textarea>
+      <button class="btn" onclick="saveNote()">Save Note</button>
+      <div id="nbList" style="max-height:180px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;"></div>
+    </div>
+  </div>
+
+  <div class="app">
+    <div id="sbBackdrop" class="backdrop-sb" onclick="toggleSidebar(false)"></div>
+    <aside id="sidebar" class="sidebar">
+      <div class="sb-head">
+        <div class="sb-brand"><img src="../assets/fahmllm_icon.png" alt="FahmLLM" /><span>FahmLLM</span></div>
+        <span id="verLabel" class="muted" style="font-size:11px;">v2.5.3</span>
+      </div>
+      <div class="sb-scroll">
+        <button class="sb-new" onclick="newChat()">＋ <span>New Chat</span></button>
+        <div class="sb-label"><span>WORKSPACE</span></div>
+        <button class="sb-item" onclick="go('plugins')"><span>Plugins</span><span id="sbPlugCount" class="sb-badge">0</span></button>
+        <button class="sb-item" onclick="go('tasks')"><span>Task Center</span><span id="sbTaskCount" class="sb-badge">0</span></button>
+        <button class="sb-item" onclick="go('projects')"><span>Projects</span><span id="sbProjCount" class="sb-badge">0</span></button>
+        <button class="sb-item" onclick="go('models')"><span>Models</span><span id="sbModelCount" class="sb-badge">0</span></button>
+        <button class="sb-item" onclick="go('settings')"><span>Settings</span></button>
+        <button class="sb-item" onclick="go('feedback')"><span>Feedback / Report Bug</span></button>
+        <button class="sb-item" onclick="toggleSidebar(false); openModal('supportModal')"><span>Buy a Coffee</span></button>
+
+        <div class="sb-label"><span>CHAT HISTORY</span><button onclick="go('history')" style="color:var(--text); text-decoration:underline; font-size:11px;">All</button></div>
+        <div id="sbHistory"></div>
+
+        <div class="sb-label"><span>ACTIVE MODEL</span></div>
+        <button id="sbActiveModel" class="sb-model" onclick="go('models')">No model loaded</button>
+      </div>
+      <div class="sb-foot">
+        <div class="sb-foot-top"><strong>Built by fahm-codes</strong><span id="sbModeTag" class="muted">Offline</span></div>
+        <div class="pills">
+          <button class="pill solid" onclick="openExternal('https://github.com/fahm-codes/fahm-llm')">GitHub</button>
+          <button class="pill" onclick="go('feedback')">Report Bug</button>
+          <button id="themeQuickBtn" class="pill" onclick="toggleThemeQuick()">Light</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="tb-left">
+          <button class="icon-btn menu-toggle" onclick="toggleSidebar(true)" title="Menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="16" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+          </button>
+          <button class="model-pill" onclick="go(page==='chat' ? 'models' : 'chat')">
+            <span id="tbDot" class="dot"></span>
+            <span id="tbTitle" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Select model</span>
+            <span style="opacity:0.6;">▾</span>
+          </button>
+        </div>
+        <div class="tb-right">
+          <button class="icon-btn" onclick="page==='chat' ? newChat() : go('chat')" title="New Chat">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </button>
+          <button id="tbAvatar" class="avatar-btn" onclick="go('profile')" title="Profile">U</button>
+        </div>
+      </header>
+
+      <div id="updateBanner" class="update-bar" style="display:none;">
+        <div><strong id="updTag"></strong> <span class="muted">is available</span></div>
+        <div style="display:flex; gap:8px;">
+          <button id="updBtn" class="pill cta">Update</button>
+          <button class="muted" onclick="document.getElementById('updateBanner').style.display='none'">Later</button>
+        </div>
+      </div>
+
+      <main id="screen" class="screen"></main>
+    </div>
+  </div>
+
+  <div id="toast" style="position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--cta-bg); color:var(--cta-fg); padding:8px 16px; border-radius:99px; font-size:12.5px; font-weight:500; opacity:0; pointer-events:none; transition:opacity 0.2s; z-index:120;"></div>
+
+  <script>
+    const hasPy = () => !!(window.pywebview && window.pywebview.api);
+    let boot = { version: "2.5.3", presets: [], models: [], loadedModel: "", engineReady: false, freeStorage: "—", modelsDir: "", githubUrl: "https://github.com/fahm-codes/fahm-llm", supportNumber: "01896476174" };
+    let state = {
+      settings: { userName: "", themeMode: "dark", systemPrompt: "You are FahmLLM, a helpful AI assistant.", temperature: 0.7, maxTokens: 1024, contextSize: 4096, threads: 4, gpuLayers: 0, mode: "local", apiBaseUrl: "https://openrouter.ai/api/v1", apiKey: "", apiModel: "deepseek/deepseek-r1:free" },
+      plugins: [], projects: [], tasks: [], notes: [], threads: []
+    };
+    let page = "chat";
+    let activeThreadId = null;
+    let activeProjectId = null;
+    let messages = [];
+    let pendingAttachments = [];
+    let isGenerating = false;
+    let attachOpen = false;
+    let connOpen = false;
+    let dlPoll = null;
+    let welcomePlayed = false;
+    let composerVal = "";
+
+    const quickSuggestions = [
+      { label: "Coding Help", sub: "কোডিং সাহায্য", prompt: "Write a clean Python function to reverse a string and explain it." },
+      { label: "Write & Translate", sub: "বাংলায় লেখা / অনুবাদ", prompt: "Draft a polite professional email and translate it into Bengali." },
+      { label: "Ask Anything", sub: "যেকোনো প্রশ্ন", prompt: "Explain how quantized GGUF models work in simple terms." },
+      { label: "Ideas & Summary", sub: "আইডিয়া ও সামারি", prompt: "Give me 5 practical productivity tips for developers." }
+    ];
+
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    const shortName = n => !n ? "Select model" : n.replace(/\.gguf$/i, "").replace(/-Instruct/i, "").replace(/-Q4_K_M/i, "").replace(/-/g, " ");
+    const fmtSize = b => b >= 1e9 ? (b / 1073741824).toFixed(2) + " GB" : Math.round(b / 1048576) + " MB";
+
+    let toastTimer = null;
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.style.opacity = "1";
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.opacity = "0", 2200);
+    }
+    function copyText(t) { navigator.clipboard?.writeText(t); }
+    function openExternal(url) { hasPy() ? window.pywebview.api.open_url(url) : window.open(url, "_blank"); }
+    function openModal(id) { document.getElementById(id).classList.add("open"); if (id === "notebookModal") renderNotesList(); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+    function toggleSidebar(open) {
+      document.getElementById("sidebar").classList.toggle("open", open);
+      document.getElementById("sbBackdrop").classList.toggle("open", open);
+    }
+
+    function applyTheme(mode) {
+      document.body.classList.toggle("theme-dark", mode !== "light");
+      document.body.classList.toggle("theme-light", mode === "light");
+      const qb = document.getElementById("themeQuickBtn");
+      if (qb) qb.textContent = mode === "light" ? "Dark" : "Light";
+      const sw = document.getElementById("splashLogoWrap");
+      if (sw) {
+        sw.innerHTML = mode === "light"
+          ? `<div style="display:flex;align-items:center;gap:12px;text-align:left;"><img src="../assets/fahmllm_icon.png" style="width:62px;height:62px;object-fit:contain;" /><div><div style="font-size:32px;font-weight:700;line-height:1;"><span style="color:#18181b;">Fahm</span><span style="color:#3f3f46;">LLM</span></div><div style="font-size:11px;letter-spacing:0.14em;color:#71717a;margin-top:4px;">PERSONAL AI ASSISTANT</div></div></div>`
+          : `<img src="../assets/fahmllm_logo_full.png" alt="FahmLLM" style="width:270px;max-width:80vw;" />`;
+      }
+    }
+
+    function toggleThemeQuick() {
+      state.settings.themeMode = state.settings.themeMode === "light" ? "dark" : "light";
+      applyTheme(state.settings.themeMode);
+      persistState();
+      if (page === "settings") render();
+    }
+
+    function hideSplash() {
+      const sp = document.getElementById("splash");
+      if (!sp || sp.classList.contains("hide")) return;
+      sp.classList.add("hide");
+      setTimeout(() => { sp.style.display = "none"; if (page === "chat" && messages.length === 0) runTypewriter(); }, 360);
+    }
+
+    function persistState() {
+      if (hasPy()) window.pywebview.api.save_state(state);
+    }
+
+    function persistCurrentThread() {
+      if (messages.length === 0) return;
+      const first = (messages.find(m => m.role === "user")?.content || "Chat").slice(0, 34);
+      const id = activeThreadId || ("c_" + Date.now());
+      activeThreadId = id;
+      const t = { id, title: first, projectId: activeProjectId, updatedMs: Date.now(), messages: messages.map(m => ({ ...m })) };
+      state.threads = [t, ...state.threads.filter(x => x.id !== id)].slice(0, 60);
+      persistState();
+    }
+
+    function go(p) {
+      attachOpen = false; connOpen = false; page = p;
+      toggleSidebar(false);
+      render();
+    }
+
+    function newChat() {
+      if (isGenerating && hasPy()) window.pywebview.api.stop_generation();
+      persistCurrentThread();
+      activeThreadId = null; messages = []; pendingAttachments = []; welcomePlayed = false; isGenerating = false;
+      go("chat");
+    }
+
+    function openThread(id) {
+      const t = state.threads.find(x => x.id === id);
+      if (!t) return;
+      persistCurrentThread();
+      activeThreadId = t.id; activeProjectId = t.projectId || null;
+      messages = t.messages.map(m => ({ ...m }));
+      go("chat");
+    }
+
+    function updateChrome() {
+      document.getElementById("verLabel").textContent = "v" + boot.version;
+      document.getElementById("sbPlugCount").textContent = state.plugins.filter(p => p.enabled).length + " on";
+      document.getElementById("sbTaskCount").textContent = state.tasks.length;
+      document.getElementById("sbProjCount").textContent = state.projects.length;
+      document.getElementById("sbModelCount").textContent = boot.models.length;
+      const isApi = state.settings.mode === "api";
+      document.getElementById("sbModeTag").textContent = isApi ? "Cloud API" : "Offline";
+      const activeLabel = isApi ? (state.settings.apiModel || "API Model") : shortName(boot.loadedModel);
+      document.getElementById("sbActiveModel").textContent = activeLabel;
+
+      const dot = document.getElementById("tbDot");
+      const title = document.getElementById("tbTitle");
+      const names = { models: "Models", plugins: "Plugins", tasks: "Task Center", projects: "Projects", history: "Chat History", settings: "Settings", profile: "Profile", feedback: "Developer Request" };
+      if (page === "chat") {
+        const proj = state.projects.find(x => x.id === activeProjectId);
+        title.textContent = proj ? proj.name : activeLabel;
+        dot.classList.toggle("ok", isApi ? !!state.settings.apiKey : !!boot.loadedModel);
+      } else {
+        title.textContent = names[page] || "FahmLLM";
+        dot.classList.remove("ok");
+      }
+
+      const av = document.getElementById("tbAvatar");
+      const uname = (state.settings.userName || "").trim();
+      av.textContent = uname ? Array.from(uname)[0].toUpperCase() : "U";
+
+      const hl = document.getElementById("sbHistory");
+      hl.innerHTML = state.threads.length === 0
+        ? `<div class="muted" style="padding:4px 10px;font-size:12px;">No saved chats</div>`
+        : state.threads.slice(0, 5).map(t => `<button class="sb-item sb-hist ${t.id===activeThreadId?'active':''}" onclick="openThread('${t.id}')">${esc(t.title)}</button>`).join("");
+    }
+
+    function formatMd(raw) {
+      let think = "", body = raw;
+      const sIdx = raw.indexOf("<think>");
+      if (sIdx >= 0) {
+        const eIdx = raw.indexOf("</think>", sIdx + 7);
+        if (eIdx >= 0) {
+          think = raw.slice(sIdx + 7, eIdx).trim();
+          body = (raw.slice(0, sIdx) + raw.slice(eIdx + 8)).trim();
+        } else {
+          think = raw.slice(sIdx + 7).trim();
+          body = raw.slice(0, sIdx).trim();
+        }
+      }
+      let html = "";
+      if (think) html += `<details class="think-box" ${raw.includes("</think>") ? "" : "open"}><summary>${raw.includes("</think>") ? "Thought process" : "Thinking…"}</summary><pre>${esc(think)}</pre></details>`;
+      const parts = body.split(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g);
+      for (let i = 0; i < parts.length; i += 3) {
+        if (parts[i]) {
+          let t = esc(parts[i]).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, `<code style="background:var(--elevated);padding:1px 5px;border-radius:5px;font-family:Consolas,monospace;font-size:12.5px;">$1</code>`);
+          html += `<div class="msg-ai-body">${t}</div>`;
+        }
+        if (i + 2 < parts.length) {
+          const lang = parts[i + 1] || "code";
+          const code = parts[i + 2];
+          html += `<div class="code-box"><div class="code-head"><span>${esc(lang)}</span><button onclick="copyText(${JSON.stringify(code).replace(/"/g, '&quot;')}); toast('Code copied')">Copy</button></div><pre><code>${esc(code)}</code></pre></div>`;
+        }
+      }
+      return html;
+    }
+
+    function runTypewriter() {
+      const l1 = document.getElementById("tw1"), l2 = document.getElementById("tw2"), l3 = document.getElementById("tw3");
+      if (!l1 || !l2 || !l3) return;
+      const name = (state.settings.userName || "").trim();
+      const t1 = name ? `Welcome, ${name}` : "Welcome to FahmLLM";
+      const ready = state.settings.mode === "api" ? !!state.settings.apiKey : !!boot.loadedModel;
+      const t2 = ready ? "What would you like to do today?" : "Load a model or set a Cloud API key to start";
+      if (welcomePlayed) {
+        l1.textContent = t1; l2.textContent = t2; l3.style.opacity = "1";
+        document.querySelectorAll(".chip").forEach(c => c.classList.add("show"));
+        return;
+      }
+      l1.textContent = ""; l2.textContent = ""; l3.style.opacity = "0";
+      let i = 0, j = 0;
+      const step1 = () => {
+        if (!document.getElementById("tw1")) return;
+        if (i <= t1.length) { l1.textContent = t1.slice(0, i++) + (i <= t1.length ? "|" : ""); setTimeout(step1, 28); }
+        else setTimeout(step2, 80);
+      };
+      const step2 = () => {
+        if (!document.getElementById("tw2")) return;
+        if (j <= t2.length) { l2.textContent = t2.slice(0, j++) + (j <= t2.length ? "|" : ""); setTimeout(step2, 22); }
+        else {
+          l3.style.opacity = "1";
+          document.querySelectorAll(".chip").forEach((c, idx) => setTimeout(() => c.classList.add("show"), idx * 80));
+          welcomePlayed = true;
+        }
+      };
+      step1();
+    }
+
+    function renderChat(el) {
+      const ready = state.settings.mode === "api" ? !!state.settings.apiKey : !!boot.loadedModel;
+      const anyOn = state.plugins.some(p => p.isOnline && p.enabled);
+      const body = messages.length === 0 ? `
+        <div class="welcome">
+          <img src="../assets/fahmllm_icon.png" alt="FahmLLM" />
+          <h1 id="tw1"></h1>
+          <div id="tw2" class="sub"></div>
+          <div id="tw3" class="bn">${ready ? "স্বাগতম! আজকে কী কাজ করতে চান?" : "শুরু করতে Models থেকে ইঞ্জিন ও মডেল লোড করুন।"}</div>
+          ${ready
+            ? `<div class="chips">${quickSuggestions.map((q, i) => `<button class="chip" onclick="sendPrompt(${JSON.stringify(q.prompt).replace(/"/g, '&quot;')})"><b>${esc(q.label)}</b><span>${esc(q.sub)}</span></button>`).join("")}</div>`
+            : `<button class="btn" style="margin-top:16px;" onclick="go('models')">Open Models</button>`}
+        </div>`
+        : `<div id="chatList" class="chat-list">${messages.map((m, idx) => {
+            if (m.role === "user") return `<div class="msg-user-wrap"><div class="msg-user">${esc(m.content)}</div></div>`;
+            const streaming = isGenerating && idx === messages.length - 1;
+            return `<div class="msg-ai">
+              <div class="msg-ai-head"><span class="dot ok"></span><span>${state.settings.mode==='api' ? esc(state.settings.apiModel) : esc(shortName(boot.loadedModel))}</span>${m.tools?.length ? `<span>• Used ${esc(m.tools.join(", "))}</span>` : ""}</div>
+              ${m.content ? formatMd(m.content + (streaming ? " ▍" : "")) : `<div class="muted">${streaming ? "Thinking…" : ""}</div>`}
+              ${(!streaming && m.content) ? `<div class="msg-ai-foot">${m.tps ? `<span>${m.tps} tok/s</span>` : ""}<button onclick="copyText(messages[${idx}].content); toast('Copied')">Copy</button></div>` : ""}
+            </div>`;
+          }).join("")}</div>`;
+
+      el.innerHTML = `
+        ${body}
+        <div class="composer-wrap">
+          <div id="attachPop" class="popover ${attachOpen ? 'open' : ''}">
+            <button class="pop-row" onclick="attachLocalFile()"><span>Local File (text / code)</span><span class="muted">→</span></button>
+            <button class="pop-row" onclick="attachOpen=false; render(); openModal('notebookModal')"><span>Notebook (saved note)</span><span class="muted">→</span></button>
+          </div>
+          <div id="connPop" class="popover ${connOpen ? 'open' : ''}" style="left:50px;width:260px;">
+            <div class="sec-label" style="padding:4px 10px;">Connectors &amp; Plugins</div>
+            ${state.plugins.filter(p => ["github_lookup","web_search","wikipedia","weather","smart_calc","bengali_translator"].includes(p.id)).map(p => `
+              <button class="pop-row" onclick="togglePlugin('${p.id}')">
+                <span>${esc(p.name)}</span>
+                <span class="pill ${p.enabled ? 'cta' : ''}">${p.enabled ? 'On' : 'Off'}</span>
+              </button>`).join("")}
+            <div style="border-top:1px solid var(--border);margin:4px 6px;"></div>
+            <button class="pop-row" onclick="connOpen=false; go('plugins')"><span>All plugins →</span></button>
+          </div>
+
+          ${pendingAttachments.length ? `<div class="att-chips">${pendingAttachments.map((a, i) => `<span class="att-chip">${esc(a.type)}: ${esc(a.name)} <button onclick="pendingAttachments.splice(${i},1);render();">✕</button></span>`).join("")}</div>` : ""}
+
+          <div class="composer">
+            <textarea id="compInput" rows="1" placeholder="Ask anything offline…" oninput="composerVal=this.value" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendPrompt(this.value);}">${esc(composerVal)}</textarea>
+            <div class="composer-bar">
+              <button class="comp-btn ${attachOpen?'open':''}" onclick="attachOpen=!attachOpen; connOpen=false; document.getElementById('attachPop').classList.toggle('open',attachOpen); document.getElementById('connPop').classList.remove('open'); this.classList.toggle('open',attachOpen);" title="Attach">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+              <button class="comp-btn" onclick="connOpen=!connOpen; attachOpen=false; document.getElementById('connPop').classList.toggle('open',connOpen); document.getElementById('attachPop').classList.remove('open');" title="Connectors">
+                <img src="../assets/fahmllm_icon.png" style="width:20px;height:20px;object-fit:contain;" />
+                ${anyOn ? `<span class="dot ok" style="position:absolute;top:4px;right:4px;width:6px;height:6px;"></span>` : ""}
+              </button>
+              <div style="flex:1;"></div>
+              ${isGenerating
+                ? `<button class="send-btn" onclick="window.pywebview?.api.stop_generation()" title="Stop">■</button>`
+                : `<button class="send-btn" onclick="sendPrompt(document.getElementById('compInput').value)" title="Send">↑</button>`}
+            </div>
+          </div>
+          <div class="foot-note">${state.settings.mode==='api' ? 'Cloud / Ollama API' : '100% offline'} • Built by fahm-codes</div>
+        </div>`;
+
+      const list = document.getElementById("chatList");
+      if (list) list.scrollTop = list.scrollHeight;
+      if (messages.length === 0 && document.getElementById("splash").style.display === "none") runTypewriter();
+    }
+
+    async function attachLocalFile() {
+      attachOpen = false;
+      if (!hasPy()) { toast("Available in Desktop EXE"); render(); return; }
+      const res = await window.pywebview.api.pick_text_file();
+      if (res?.ok) { pendingAttachments.push({ type: "File", name: res.name, content: res.content }); toast("Attached " + res.name); }
+      render();
+    }
+
+    async function sendPrompt(raw) {
+      const text = (raw || "").trim();
+      if (!text || isGenerating) return;
+      const ready = state.settings.mode === "api" ? !!state.settings.apiKey : !!boot.loadedModel;
+      if (!ready) { toast("Load a model or set API key first"); go("models"); return; }
+
+      const atts = [...pendingAttachments]; pendingAttachments = []; composerVal = ""; attachOpen = false; connOpen = false;
+      const display = (atts.length ? atts.map(a => `[${a.type}: ${a.name}]`).join(" • ") + "\n" : "") + text;
+      const attText = atts.filter(a => a.content).map(a => `--- ${a.type}: ${a.name} ---\n${a.content}\n--- End ---`).join("\n\n");
+      const hist = messages.map(m => ({ role: m.role, content: m.content }));
+
+      messages.push({ role: "user", content: display });
+      messages.push({ role: "assistant", content: "", tools: [] });
+      isGenerating = true; render();
+
+      const proj = state.projects.find(p => p.id === activeProjectId);
+      if (hasPy()) {
+        const res = await window.pywebview.api.generate(text, hist, proj?.prompt || "", attText);
+        if (!res?.ok) {
+          isGenerating = false;
+          messages[messages.length - 1].content = res?.error || "Generation failed";
+          render();
+        }
+      } else {
+        messages[messages.length - 1].content = "Desktop backend not attached — run via FahmLLM.exe or python fahmllm_desktop.py.";
+        isGenerating = false; render();
+      }
+    }
+
+    window.onToken = (piece, tools) => {
+      if (messages.length === 0) return;
+      const last = messages[messages.length - 1];
+      last.content += piece;
+      last.tools = tools || [];
+      if (page !== "chat") return;
+      const list = document.getElementById("chatList");
+      const lastEl = list && list.lastElementChild;
+      if (lastEl && lastEl.classList.contains("msg-ai")) {
+        const modelLabel = state.settings.mode === "api" ? esc(state.settings.apiModel) : esc(shortName(boot.loadedModel));
+        lastEl.innerHTML = `<div class="msg-ai-head"><span class="dot ok"></span><span>${modelLabel}</span>${last.tools?.length ? `<span>• Used ${esc(last.tools.join(", "))}</span>` : ""}</div>${formatMd(last.content + " ▍")}`;
+        list.scrollTop = list.scrollHeight;
+      } else {
+        render();
+      }
+    };
+    window.onStreamDone = (tps, tools, err) => {
+      isGenerating = false;
+      if (messages.length > 0) {
+        const last = messages[messages.length - 1];
+        if (err && !last.content) last.content = "Error: " + err;
+        last.tps = tps; last.tools = tools || [];
+      }
+      persistCurrentThread();
+      if (page === "chat") render();
+      else updateChrome();
+    };
+    window.onEngineReady = () => { boot.engineReady = true; toast("Engine installed!"); stopDlPoll(); render(); };
+    window.onModelsUpdated = async () => { boot.models = await window.pywebview.api.list_models(); toast("Model downloaded!"); stopDlPoll(); render(); };
+    window.onDownloadError = msg => { toast(msg || "Download failed"); stopDlPoll(); render(); };
+
+    function startDlPoll() {
+      stopDlPoll();
+      dlPoll = setInterval(async () => {
+        if (!hasPy()) return;
+        const st = await window.pywebview.api.get_download_status();
+        boot.download = st;
+        if (!st.active) stopDlPoll();
+        if (page === "models" || page === "tasks") render();
+      }, 600);
+    }
+    function stopDlPoll() { if (dlPoll) { clearInterval(dlPoll); dlPoll = null; } }
+
+    function renderModels(el) {
+      const dl = boot.download || {};
+      const dlCard = dl.active ? `<div class="card">
+        <div class="row-between"><strong>${esc(dl.label)}</strong><button onclick="window.pywebview.api.cancel_download()">Cancel</button></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${dl.total>0 ? Math.round(dl.bytes*100/dl.total) : 30}%"></div></div>
+        <div class="muted">${fmtSize(dl.bytes)}${dl.total>0 ? " / " + fmtSize(dl.total) : ""}</div>
+      </div>` : "";
+
+      const engineCard = `<div class="card">
+        <div class="row-between">
+          <div><strong>llama.cpp Engine (${boot.engineReady ? "Ready" : "Not Installed"})</strong><div class="muted">${boot.engineReady ? "Prebuilt Vulkan GPU / CPU llama-server.exe ready." : "One-click download of official Windows llama-server.exe (~40 MB)."}</div></div>
+          ${boot.engineReady ? `<span class="pill solid" style="color:var(--ok);">Installed</span>` : `<button class="btn" ${dl.active?'disabled':''} onclick="window.pywebview.api.download_engine(); startDlPoll();">Install Engine</button>`}
+        </div>
+      </div>`;
+
+      el.innerHTML = `<div class="scroll-page">
+        ${dlCard}${engineCard}
+        <div class="row-between" style="flex-wrap:wrap;">
+          <button class="btn-out" onclick="importGguf()">+ Import local .gguf</button>
+          <button class="btn-out" onclick="window.pywebview?.api.open_models_folder()">Open Models Folder</button>
+        </div>
+        <div class="sec-label">Installed Models (${boot.models.length})</div>
+        ${boot.models.length === 0 ? `<div class="muted">No local models yet. Download any preset below.</div>` : boot.models.map(m => {
+          const active = boot.loadedModel === m.name;
+          return `<div class="card">
+            <div class="row-between"><div><strong>${esc(shortName(m.name))}</strong><div class="muted">${esc(m.sizeLabel)} • ${esc(m.name)}</div></div>${active ? `<span class="pill solid" style="color:var(--ok);">Active</span>` : ""}</div>
+            <div class="row-between">
+              ${active ? `<button class="btn-out" onclick="unloadLocal()">Unload</button>` : `<button class="btn" onclick="loadLocal('${esc(m.name)}')">Load</button>`}
+              <button class="btn-danger" onclick="delModel('${esc(m.name)}')">Delete</button>
+            </div>
+          </div>`;
+        }).join("")}
+        <div class="sec-label">Verified Free Models (Q4_K_M GGUF)</div>
+        ${boot.presets.map(p => {
+          const saved = boot.models.some(m => m.name.toLowerCase() === p.fileName.toLowerCase());
+          return `<div class="card" style="flex-direction:row;align-items:center;justify-content:space-between;">
+            <div style="min-width:0;"><strong>${esc(p.name)}</strong><div class="muted">${p.sizeLabel} • ${esc(p.note)}</div></div>
+            ${saved ? `<span class="muted">Saved</span>` : `<button class="btn" ${dl.active?'disabled':''} onclick="window.pywebview.api.download_model('${p.url}','${p.fileName}','${esc(p.name)}'); startDlPoll();">Get</button>`}
+          </div>`;
+        }).join("")}
+        <div class="sec-label">Custom Hugging Face URL</div>
+        <input id="customUrl" class="inp" placeholder="https://huggingface.co/.../model.gguf" />
+        <button class="btn" onclick="dlCustom()">Download GGUF</button>
+      </div>`;
+    }
+
+    async function importGguf() {
+      const r = await window.pywebview.api.pick_local_gguf();
+      if (r?.ok) { boot.models = r.models; toast("Imported " + r.name); render(); }
+    }
+    async function loadLocal(name) {
+      toast("Loading " + shortName(name) + "…");
+      const r = await window.pywebview.api.load_model(name);
+      if (r?.ok) { boot.loadedModel = r.loadedModel; toast("Loaded!"); go("chat"); }
+      else toast(r?.error || "Failed to load");
+    }
+    async function unloadLocal() { await window.pywebview.api.unload_model(); boot.loadedModel = ""; toast("Unloaded"); render(); }
+    async function delModel(name) { boot.models = await window.pywebview.api.delete_model(name); if (boot.loadedModel === name) boot.loadedModel = ""; render(); }
+    function dlCustom() {
+      const u = (document.getElementById("customUrl").value || "").trim();
+      if (!u.startsWith("https://")) return toast("Enter a valid HTTPS URL");
+      const fn = u.split("/").pop().split("?")[0] || "custom.gguf";
+      window.pywebview.api.download_model(u, fn, fn); startDlPoll();
+    }
+
+    function togglePlugin(id) {
+      const p = state.plugins.find(x => x.id === id);
+      if (p) { p.enabled = !p.enabled; persistState(); render(); }
+    }
+
+    function renderPlugins(el) {
+      const row = p => `<div class="card" style="flex-direction:row;align-items:center;justify-content:space-between;">
+        <div><strong>${esc(p.name)}</strong><div class="muted">${esc(p.desc)}</div></div>
+        <button class="pill ${p.enabled ? 'cta' : ''}" onclick="togglePlugin('${p.id}')">${p.enabled ? 'On' : 'Off'}</button>
+      </div>`;
+      el.innerHTML = `<div class="scroll-page">
+        <div class="muted">Offline plugins always run locally. Online plugins use free keyless APIs and silently skip when offline.</div>
+        <div class="sec-label">Offline Plugins</div>${state.plugins.filter(p => !p.isOnline).map(row).join("")}
+        <div class="sec-label">Online Plugins (Auto-fallback)</div>${state.plugins.filter(p => p.isOnline).map(row).join("")}
+      </div>`;
+    }
+
+    function renderTasks(el) {
+      el.innerHTML = `<div class="scroll-page">
+        <div class="card">
+          <strong>New Task Template</strong>
+          <input id="ttTitle" class="inp" placeholder="Task title…" />
+          <textarea id="ttPrompt" class="ta" placeholder="Prompt to run…"></textarea>
+          <button class="btn" onclick="addTask()">Save Task</button>
+        </div>
+        ${state.tasks.map((t, i) => `<div class="card" style="flex-direction:row;align-items:center;justify-content:space-between;">
+          <div style="min-width:0;"><strong>${esc(t.title)}</strong><div class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(t.prompt)}</div></div>
+          <div style="display:flex;gap:6px;"><button class="btn-danger" onclick="state.tasks.splice(${i},1);persistState();render();">Delete</button><button class="btn" onclick="go('chat');sendPrompt(${JSON.stringify(t.prompt).replace(/"/g,'&quot;')})">Run</button></div>
+        </div>`).join("")}
+      </div>`;
+    }
+    function addTask() {
+      const t = document.getElementById("ttTitle").value.trim(), pr = document.getElementById("ttPrompt").value.trim();
+      if (!t || !pr) return;
+      state.tasks.unshift({ id: "t_" + Date.now(), title: t, prompt: pr }); persistState(); render();
+    }
+
+    function renderProjects(el) {
+      el.innerHTML = `<div class="scroll-page">
+        <div class="card">
+          <strong>Create Project</strong>
+          <input id="prName" class="inp" placeholder="Project name…" />
+          <textarea id="prPrompt" class="ta" placeholder="Custom system prompt…"></textarea>
+          <button class="btn" onclick="addProject()">Create</button>
+        </div>
+        ${state.projects.map((p, i) => {
+          const active = activeProjectId === p.id;
+          return `<div class="card" style="${active?'border-color:var(--cta-bg);':''}">
+            <div class="row-between"><strong>${esc(p.name)}</strong>${active?`<span class="pill solid" style="color:var(--ok);">Active</span>`:""}</div>
+            <div class="muted">${esc(p.desc || p.prompt)}</div>
+            <div class="row-between">
+              <button class="${active?'btn-out':'btn'}" onclick="activeProjectId=${active?'null':`'${p.id}'`};go('chat');">${active?'Deactivate':'Open Project'}</button>
+              <button class="btn-danger" onclick="if(activeProjectId==='${p.id}')activeProjectId=null;state.projects.splice(${i},1);persistState();render();">Delete</button>
+            </div>
+          </div>`;
+        }).join("")}
+      </div>`;
+    }
+    function addProject() {
+      const n = document.getElementById("prName").value.trim(), pr = document.getElementById("prPrompt").value.trim();
+      if (!n) return;
+      state.projects.unshift({ id: "p_" + Date.now(), name: n, desc: "Custom workspace", prompt: pr || state.settings.systemPrompt }); persistState(); render();
+    }
+
+    function renderHistory(el) {
+      el.innerHTML = `<div class="scroll-page">
+        <div class="row-between"><span class="muted">${state.threads.length} saved conversations</span><button class="btn" onclick="newChat()">+ New</button></div>
+        ${state.threads.length === 0 ? `<div class="muted">No conversations yet.</div>` : state.threads.map((t, i) => `<div class="card" style="flex-direction:row;align-items:center;justify-content:space-between;">
+          <button style="text-align:left;min-width:0;flex:1;" onclick="openThread('${t.id}')"><strong>${esc(t.title)}</strong><div class="muted">${t.messages.length} messages</div></button>
+          <button class="btn-danger" onclick="if(activeThreadId==='${t.id}'){activeThreadId=null;messages=[];}state.threads.splice(${i},1);persistState();render();">Delete</button>
+        </div>`).join("")}
+      </div>`;
+    }
+
+    function renderSettings(el) {
+      const s = state.settings;
+      el.innerHTML = `<div class="scroll-page">
+        <div class="sec-label">Appearance</div>
+        <div class="pills">
+          <button class="pill ${s.themeMode!=='light'?'cta':''}" onclick="state.settings.themeMode='dark';applyTheme('dark');persistState();render();">Dark</button>
+          <button class="pill ${s.themeMode==='light'?'cta':''}" onclick="state.settings.themeMode='light';applyTheme('light');persistState();render();">Light</button>
+        </div>
+
+        <div class="sec-label">Inference Mode</div>
+        <div class="pills">
+          <button class="pill ${s.mode==='local'?'cta':''}" onclick="state.settings.mode='local';persistState();render();">Local GGUF (Offline)</button>
+          <button class="pill ${s.mode==='api'?'cta':''}" onclick="state.settings.mode='api';persistState();render();">Cloud / Ollama API (BYOK)</button>
+        </div>
+
+        ${s.mode === "api" ? `<div class="card">
+          <strong>OpenAI-Compatible API</strong>
+          <div class="pills">
+            <button class="pill solid" onclick="setApiPreset('https://openrouter.ai/api/v1','deepseek/deepseek-r1:free')">OpenRouter Free</button>
+            <button class="pill solid" onclick="setApiPreset('https://api.groq.com/openai/v1','llama-3.3-70b-versatile')">Groq Free</button>
+            <button class="pill solid" onclick="setApiPreset('https://generativelanguage.googleapis.com/v1beta/openai','gemini-2.5-flash')">Gemini Free</button>
+            <button class="pill solid" onclick="setApiPreset('http://127.0.0.1:11434/v1','qwen2.5:7b')">Local Ollama</button>
+          </div>
+          <input id="apiBase" class="inp" value="${esc(s.apiBaseUrl)}" placeholder="Base URL (e.g. https://openrouter.ai/api/v1)" />
+          <input id="apiKey" class="inp" type="password" value="${esc(s.apiKey)}" placeholder="API Key (stored only on this PC)" />
+          <input id="apiModel" class="inp" value="${esc(s.apiModel)}" placeholder="Model name" />
+        </div>` : `<div class="card">
+          <div class="row-between"><span>CPU Threads</span><strong id="thVal">${s.threads}</strong></div>
+          <input type="range" min="1" max="16" value="${s.threads}" oninput="state.settings.threads=+this.value;document.getElementById('thVal').textContent=this.value;" />
+          <div class="row-between"><span>GPU Layers (-ngl, Vulkan)</span><strong id="nglVal">${s.gpuLayers}</strong></div>
+          <input type="range" min="0" max="60" value="${s.gpuLayers}" oninput="state.settings.gpuLayers=+this.value;document.getElementById('nglVal').textContent=this.value;" />
+          <div class="muted">0 = CPU only. Set 20–60 if you have a Vulkan-capable GPU (reload model to apply).</div>
+        </div>`}
+
+        <div class="sec-label">System Prompt</div>
+        <textarea id="sysPrompt" class="ta">${esc(s.systemPrompt)}</textarea>
+        <div class="card">
+          <div class="row-between"><span>Temperature</span><strong id="tVal">${Number(s.temperature).toFixed(2)}</strong></div>
+          <input type="range" min="0" max="1.5" step="0.05" value="${s.temperature}" oninput="state.settings.temperature=+this.value;document.getElementById('tVal').textContent=(+this.value).toFixed(2);" />
+          <div class="row-between"><span>Context Size</span><div class="pills">${[2048,4096,8192,16384].map(v => `<button class="pill ${s.contextSize===v?'cta':''}" onclick="state.settings.contextSize=${v};render();">${v}</button>`).join("")}</div></div>
+          <div class="row-between"><span>Max Reply Tokens</span><div class="pills">${[512,1024,2048,4096].map(v => `<button class="pill ${s.maxTokens===v?'cta':''}" onclick="state.settings.maxTokens=${v};render();">${v}</button>`).join("")}</div></div>
+        </div>
+        <button class="btn" onclick="saveSettings()">Save Settings</button>
+      </div>`;
+    }
+
+    function setApiPreset(url, model) {
+      state.settings.apiBaseUrl = url; state.settings.apiModel = model; render();
+    }
+    function saveSettings() {
+      const sp = document.getElementById("sysPrompt"); if (sp) state.settings.systemPrompt = sp.value;
+      const ab = document.getElementById("apiBase"); if (ab) state.settings.apiBaseUrl = ab.value.trim();
+      const ak = document.getElementById("apiKey"); if (ak) state.settings.apiKey = ak.value.trim();
+      const am = document.getElementById("apiModel"); if (am) state.settings.apiModel = am.value.trim();
+      persistState(); toast("Settings saved"); updateChrome();
+    }
+
+    function renderProfile(el) {
+      el.innerHTML = `<div class="scroll-page">
+        <div class="card" style="align-items:center;text-align:center;padding:22px;">
+          <div class="avatar-btn" style="width:68px;height:68px;font-size:26px;">${state.settings.userName ? esc(Array.from(state.settings.userName.trim())[0].toUpperCase()) : "U"}</div>
+          <strong style="font-size:17px;">${esc(state.settings.userName.trim() || "Local User")}</strong>
+          <div class="muted">100% Private • Data stays on this PC</div>
+        </div>
+        <div class="sec-label">Display Name</div>
+        <div class="row-between"><input id="profName" class="inp" value="${esc(state.settings.userName)}" placeholder="Enter your name…" /><button class="btn" onclick="state.settings.userName=document.getElementById('profName').value.trim();persistState();toast('Saved');render();">Save</button></div>
+        <div class="grid2">
+          <div class="card"><span class="muted">Free Storage</span><strong style="font-size:18px;">${esc(boot.freeStorage)}</strong></div>
+          <div class="card"><span class="muted">Installed Models</span><strong style="font-size:18px;">${boot.models.length}</strong></div>
+        </div>
+        <div class="card">
+          <button class="pop-row" onclick="exportBackup()"><span>Export All Chats (.md)</span><span class="muted">→</span></button>
+          <button class="pop-row" onclick="if(confirm('Delete all saved chats?')){state.threads=[];messages=[];activeThreadId=null;persistState();toast('Cleared');render();}"><span style="color:var(--error);">Clear All Chats</span></button>
+        </div>
+        <div class="card">
+          <strong>About FahmLLM Desktop</strong>
+          <div class="muted">Version ${boot.version} • Windows x64 • Built by fahm-codes</div>
+          <div class="pills">
+            <button class="pill cta" onclick="checkUpdatesUI()">Check Updates</button>
+            <button class="pill solid" onclick="openModal('supportModal')">Buy a Coffee</button>
+            <button class="pill" onclick="openExternal(boot.githubUrl)">GitHub</button>
+          </div>
+        </div>
+      </div>`;
+    }
+    async function exportBackup() {
+      const r = await window.pywebview.api.export_chats_md();
+      if (r?.ok) toast("Exported!");
+    }
+    async function checkUpdatesUI() {
+      if (!hasPy()) return;
+      const r = await window.pywebview.api.check_updates();
+      if (r?.newer) showUpdateBanner(r.tag, r.url);
+      else toast(r?.ok ? `Latest version (v${r.current})` : "Offline");
+    }
+    function showUpdateBanner(tag, url) {
+      document.getElementById("updTag").textContent = tag;
+      document.getElementById("updBtn").onclick = () => openExternal(url);
+      document.getElementById("updateBanner").style.display = "flex";
+    }
+
+    function renderFeedback(el) {
+      el.innerHTML = `<div class="scroll-page">
+        <div class="muted">Send a bug report or feature idea directly to <strong>fahm-codes</strong>.</div>
+        <input id="fbTitle" class="inp" placeholder="Title (e.g. Vulkan crash or feature request)" />
+        <textarea id="fbBody" class="ta" rows="5" placeholder="Details…"></textarea>
+        <button class="btn" onclick="openExternal('${boot.githubUrl}/issues/new?title='+encodeURIComponent(document.getElementById('fbTitle').value)+'&body='+encodeURIComponent(document.getElementById('fbBody').value))">Send via GitHub Issue</button>
+        <button class="btn-out" onclick="copyText(document.getElementById('fbTitle').value+'\n\n'+document.getElementById('fbBody').value);toast('Copied report')">Copy Report (Offline)</button>
+      </div>`;
+    }
+
+    function renderNotesList() {
+      const el = document.getElementById("nbList");
+      el.innerHTML = state.notes.map((n, i) => `<div class="card" style="padding:10px;flex-direction:row;align-items:center;justify-content:space-between;">
+        <div style="min-width:0;"><strong>${esc(n.title)}</strong><div class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(n.body)}</div></div>
+        <div style="display:flex;gap:6px;"><button class="pill cta" onclick="pendingAttachments.push({type:'Note',name:${JSON.stringify(n.title).replace(/"/g,'&quot;')},content:${JSON.stringify(n.body).replace(/"/g,'&quot;')}});closeModal('notebookModal');render();">Use</button><button class="btn-danger" onclick="state.notes.splice(${i},1);persistState();renderNotesList();">✕</button></div>
+      </div>`).join("");
+    }
+    function saveNote() {
+      const t = document.getElementById("nbTitle").value.trim(), b = document.getElementById("nbBody").value.trim();
+      if (!t && !b) return;
+      state.notes.unshift({ id: "n_" + Date.now(), title: t || "Quick Note", body: b });
+      document.getElementById("nbTitle").value = ""; document.getElementById("nbBody").value = "";
+      persistState(); renderNotesList();
+    }
+
+    function render() {
+      updateChrome();
+      const el = document.getElementById("screen");
+      if (page === "chat") renderChat(el);
+      else if (page === "models") renderModels(el);
+      else if (page === "plugins") renderPlugins(el);
+      else if (page === "tasks") renderTasks(el);
+      else if (page === "projects") renderProjects(el);
+      else if (page === "history") renderHistory(el);
+      else if (page === "settings") renderSettings(el);
+      else if (page === "profile") renderProfile(el);
+      else renderFeedback(el);
+    }
+
+    async function initApp() {
+      if (hasPy()) {
+        boot = await window.pywebview.api.get_bootstrap();
+        state = boot.state;
+      }
+      applyTheme(state.settings.themeMode || "dark");
+      render();
+      setTimeout(hideSplash, 2200);
+      if (hasPy()) {
+        window.pywebview.api.check_updates().then(r => {
+          if (r?.newer) showUpdateBanner(r.tag, r.url);
+        }).catch(() => {});
+      }
+    }
+
+    window.addEventListener("pywebviewready", initApp);
+    // Fallback if opened directly in a normal browser for preview
+    setTimeout(() => { if (!hasPy()) { applyTheme("dark"); render(); setTimeout(hideSplash, 2200); } }, 180);
+  </script>
+</body>
+</html>

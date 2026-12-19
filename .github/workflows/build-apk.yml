@@ -3,6 +3,10 @@ name: Build FahmLLM APK
 on:
   push:
     branches: [main, master]
+    paths-ignore:
+      - "desktop/**"
+      - "README.md"
+      - "docs/**"
     tags: ["v*"]
   workflow_dispatch:
     inputs:
