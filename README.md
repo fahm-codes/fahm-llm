@@ -13,9 +13,9 @@
   </p>
 
   <p>
-    <a href="https://github.com/fahm-codes/fahm-llm/releases/latest"><strong>Download APK / EXE</strong></a>
+    <a href="https://github.com/fahm-codes/fahm-llm/releases/latest/download/FahmLLM-arm64.apk"><strong>Download APK (Android)</strong></a>
     &nbsp;·&nbsp;
-    <a href="#windows-desktop">Windows PC</a>
+    <a href="https://github.com/fahm-codes/fahm-llm/releases/latest/download/FahmLLM-Windows-x64.exe"><strong>Download EXE (Windows)</strong></a>
     &nbsp;·&nbsp;
     <a href="#features">Features</a>
     &nbsp;·&nbsp;
@@ -88,7 +88,7 @@ flowchart LR
 
 Same minimal Kimi-style matte UI (`Dark / Light`), custom logo, all 15 verified `.gguf` presets, offline + online plugins, Projects, Task Center, Notebook, and `.md` export — packaged as a portable single-file **`.exe`**.
 
-- **Download:** `FahmLLM-Windows-x64.exe` from [**GitHub Releases**](https://github.com/fahm-codes/fahm-llm/releases/latest) *(built via [GitHub Actions](.github/workflows/build-windows.yml))*
+- **Download:** [**`FahmLLM-Windows-x64.exe`**](https://github.com/fahm-codes/fahm-llm/releases/latest/download/FahmLLM-Windows-x64.exe) *(or browse all files on [GitHub Releases](https://github.com/fahm-codes/fahm-llm/releases/latest))*
 - **Requires:** Windows 10/11 (64-bit) with Edge WebView2 *(preinstalled on Windows 11 and modern Windows 10)*
 - **Local Engine:** Open **Models** → click **Install Engine** once to download official prebuilt `llama-server.exe` (**Vulkan GPU** or CPU fallback) from `ggml-org/llama.cpp`
 - **GPU Acceleration:** Adjust **GPU Layers (`-ngl`)** in **Settings** (`0` = CPU only, `20–60` = Vulkan GPU)
