@@ -1,92 +1,156 @@
 <div align="center">
-  <img src="docs/fahmllm_logo_universal.png" alt="FahmLLM" width="320" />
-  <p><strong>Private, offline-first local LLM app for Android (<code>arm64-v8a</code>) powered by <code>llama.cpp</code>.</strong></p>
+  <img src="docs/fahmllm_logo_universal.png" alt="FahmLLM" width="340" />
+  <br />
+  <p><strong>Private, offline-first local LLM app for Android — powered by <code>llama.cpp</code>.</strong></p>
+
   <p>
-    <a href="https://github.com/fahm-codes/fahm-llm/releases/latest">Download Latest APK</a> ·
-    <a href="https://github.com/fahm-codes/fahm-llm/actions">Build Status</a> ·
-    <a href="https://github.com/fahm-codes/fahm-llm/issues/new">Report Bug / Suggest Feature</a>
+    <a href="https://github.com/fahm-codes/fahm-llm/releases/latest"><img src="https://img.shields.io/github/v/release/fahm-codes/fahm-llm?style=flat-square&color=0891b2&label=release" alt="Latest Release" /></a>
+    <a href="https://github.com/fahm-codes/fahm-llm/actions/workflows/build-apk.yml"><img src="https://img.shields.io/github/actions/workflow/status/fahm-codes/fahm-llm/build-apk.yml?style=flat-square&label=build" alt="Build Status" /></a>
+    <img src="https://img.shields.io/badge/platform-Android%209%2B%20%7C%20arm64--v8a-18181b?style=flat-square" alt="Platform" />
+    <img src="https://img.shields.io/badge/engine-llama.cpp%20v1.0.0-18181b?style=flat-square" alt="Engine" />
+    <img src="https://img.shields.io/badge/server-%240%20%2F%20on--device-16a34a?style=flat-square" alt="Zero Server" />
+  </p>
+
+  <p>
+    <a href="https://github.com/fahm-codes/fahm-llm/releases/latest"><strong>Download Latest APK</strong></a>
+    &nbsp;·&nbsp;
+    <a href="#features">Features</a>
+    &nbsp;·&nbsp;
+    <a href="#supported-local-models">Models</a>
+    &nbsp;·&nbsp;
+    <a href="#plugins">Plugins</a>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/fahm-codes/fahm-llm/issues/new">Report Bug</a>
   </p>
 </div>
 
 ---
 
 ## Features
-- **100% Offline Local Inference** — Runs quantized `.gguf` models directly on device via `llama.cpp v1.0.0` JNI (`arm64-v8a`, 16 KB page-aligned for Android 15/16).
-- **Minimal Matte UI (Dark / Light / System)** — Clean monochrome interface with custom `FahmLLM` branding, smooth opening animation, English-first + Bengali secondary typewriter welcome, and staggered suggestion chips.
-- **Bengali & English Safe Streaming** — Raw UTF-8 `ByteArray` JNI bridge prevents Modified-UTF-8 crashes on Bengali script and emojis.
-- **Rich Replies** — Collapsible `<think>...</think>` reasoning blocks (for DeepSeek-R1), Markdown formatting, and fenced code blocks with one-tap Copy.
-- **Two-Row Composer**
-  - **`+` Floating Menu:** Camera, Photos, Local File (`.txt`/code injected into prompt), and offline Notebook.
-  - **App Logo (`F`) Connector Menu:** Quick toggles for online/offline plugins directly from chat.
-  - **Voice:** Built-in Mic dictation and full-screen **Voice Call Chat** (`SpeechRecognizer` + `TextToSpeech`).
-- **Slide-Over Menu Drawer (`≡`)**
-  - **Plugins** — Offline (`Bengali Translator`, `Code Explainer`, `TL;DR Mode`, `Document Writer`, `Study Tutor`, `Smart Calculator`, `Date & Time`) + keyless Online with silent offline fallback (`Web Search`, `Wikipedia`, `Live Weather via wttr.in`, `GitHub Lookup`).
-  - **Task Center** — Active downloads and reusable one-tap prompt tasks.
-  - **Projects** — Dedicated workspaces with custom system instructions.
-  - **Chat History** — Multiple offline saved conversations.
-  - **Feedback / Report Bug** — Opens a pre-filled GitHub Issue or copies diagnostics offline.
-- **Profile & Backup** — Local display name & profile photo, live device free RAM / storage readout, Markdown chat export, clear-all confirmation, and **in-app update banner** checking GitHub Releases.
+
+| | Capability | Details |
+| :-: | --- | --- |
+| **01** | **On-Device Inference** | Runs quantized `.gguf` models directly on phone CPU & RAM via `llama.cpp v1.0.0` JNI (`arm64-v8a`, 16 KB page-aligned for Android 15/16). |
+| **02** | **Minimal Matte UI** | Clean monochrome `Dark / Light / System` theme, smooth intro animation, English-first + Bengali secondary typewriter welcome, and staggered chips. |
+| **03** | **Bengali & Emoji Safe** | Raw UTF-8 `ByteArray` JNI bridge prevents Android Modified-UTF-8 crashes on Bengali conjuncts and emojis during streaming. |
+| **04** | **Rich Output & Reasoning** | Collapsible `<think>...</think>` blocks (Qwen 3 / DeepSeek-R1), Markdown rendering, and fenced code blocks with one-tap Copy. |
+| **05** | **Voice & Attachments** | Two-row composer with `+` floating menu (`Camera`, `Photos`, `Local File`, `Notebook`), **app logo connector menu**, Mic dictation, and **Voice Call Chat** (`SpeechRecognizer` + `TextToSpeech`). |
+| **06** | **Workspace & Auto-Update** | Slide-over drawer (`≡`) with **Plugins**, **Task Center**, **Projects**, multi-chat **History**, **Profile** (photo, live RAM/storage, `.md` export), **Bug Report**, and **in-app update banner**. |
+
+---
+
+## How It Works
+
+```mermaid
+flowchart LR
+    U["User (Chat / Voice / Files)"] --> A["FahmLLM Android App"]
+    A --> L["On-Device llama.cpp (GGUF)"]
+    A --> T["Offline Tools (Calculator, Time, Notes)"]
+    A -. "Optional & keyless" .-> O["Web Search · Wikipedia · Weather · GitHub"]
+    A -. "Silent launch check" .-> R["GitHub Releases (APK Updates)"]
+    L --> U
+    T --> U
+    O -.-> L
+```
+
+> **No private server required.** Your chats, notes, projects, and profile photo stay strictly on your phone.
+
+---
 
 ## Device Requirements
-- **Architecture:** `arm64-v8a` (64-bit ARM phones only; 32-bit `armeabi-v7a` is not supported)
+
+- **Architecture:** `arm64-v8a` (64-bit ARM only; 32-bit `armeabi-v7a` is not supported)
 - **Android Version:** Android 9.0 (`API 28`) or newer *(16 KB page-aligned for Android 15/16)*
-- **Storage:** ~50 MB for the APK + **2–10 GB** free space for each downloaded `.gguf` model
-- **Microphone (Optional):** Needed only for voice dictation and Voice Call Chat
+- **Storage:** ~50 MB for the APK + **0.8–8.5 GB** free space per `.gguf` model
+- **Microphone (Optional):** Required only for Mic dictation and Voice Call Chat
 
-| Tier | RAM & Chipset | Recommended Models (`Q4_K_M`) |
+| Tier | RAM & Chipset | Recommended Model Range (`Q4_K_M`) |
 | --- | --- | --- |
-| **Minimum** | 6 GB RAM (mid-range 64-bit CPU) | `1B–3B` (~1–2 GB) |
-| **Good** | 8–12 GB RAM (older flagship / upper mid-range) | `3B–7B` (~2–4.5 GB) |
-| **Recommended** | 16 GB+ RAM (e.g. Snapdragon 8 Gen 5 / 8 Elite) | `7B–14B` (~4.5–8.5 GB) |
+| **Minimum** | `6 GB RAM` (mid-range 64-bit CPU) | `1B – 3B` (`0.75 – 1.9 GB`) |
+| **Balanced** | `8 – 12 GB RAM` (upper mid-range / flagship) | `3B – 8B` (`1.8 – 4.7 GB`) |
+| **Flagship** | `16 GB+ RAM` (e.g. Snapdragon 8 Gen 5 / 8 Elite) | `7B – 14B` (`4.3 – 8.4 GB`) |
 
-## Download & Install
-1. Download `FahmLLM-arm64.apk` from [**Releases**](https://github.com/fahm-codes/fahm-llm/releases/latest) (or from the latest green workflow in [**Actions**](https://github.com/fahm-codes/fahm-llm/actions)).
-2. Install on your `arm64-v8a` Android device (allow installing from your browser/file manager).
-3. Open **Models** → download a curated `.gguf` model (resumable HTTPS) or import one from phone storage → tap **Load** and chat offline.
+---
 
-## Supported Local Models (`Q4_K_M` GGUF)
-All 15 built-in presets are free, non-gated, single-file `.gguf` downloads from Hugging Face (verified reachable). Any other single-file `.gguf` model can also be added via **Custom Hugging Face URL** or local import.
+## Quick Start
+
+1. Download **`FahmLLM-arm64.apk`** from [**GitHub Releases**](https://github.com/fahm-codes/fahm-llm/releases/latest) *(no GitHub account needed)*.
+2. Install the APK on your Android phone (allow **Install from this source** if prompted).
+3. Open **Models** → tap **Get** on any preset below (resumable HTTPS) or import a local `.gguf` file.
+4. Tap **Load** and chat **100% offline**.
+
+---
+
+## Supported Local Models
+
+All 15 built-in presets are free, non-gated, single-file `Q4_K_M` `.gguf` downloads from Hugging Face. Any other single-file `.gguf` can be added via **Custom Hugging Face URL** or local file import.
 
 | Model | Size | RAM | Best For |
-| --- | --- | --- | --- |
-| `Llama 3.2 1B Instruct` | 0.75 GB | 6 GB | Ultra-fast English chat & low-RAM phones |
-| `Qwen 2.5 1.5B Instruct` | 0.92 GB | 6 GB | Fast basic Bengali & English |
-| `Qwen 2.5 3B Instruct` | 1.80 GB | 6–8 GB | Fast daily Bengali & English chat |
-| `Llama 3.2 3B Instruct` | 1.88 GB | 6–8 GB | Light English chat & summaries |
-| `Phi-4 Mini Instruct` | 2.32 GB | 8 GB+ | Strong math, logic & concise coding |
-| `Gemma 3 4B Instruct` | 2.32 GB | 8 GB+ | Natural writing, Q&A & multilingual |
-| `Qwen 3 4B` | 2.33 GB | 8 GB+ | Next-gen compact chat + `<think>` reasoning |
-| `Qwen 2.5 7B Instruct` | 4.36 GB | 12–16 GB | Best balance for Bengali & daily chat |
-| `Qwen 2.5 Coder 7B Instruct` | 4.36 GB | 12–16 GB | **Best offline coding & debugging** |
-| `DeepSeek-R1 Qwen 7B` | 4.36 GB | 12–16 GB | Step-by-step math & reasoning (`<think>`) |
-| `Llama 3.1 8B Instruct` | 4.58 GB | 12–16 GB | Strong English writing & instructions |
-| `DeepSeek-R1 Llama 8B` | 4.58 GB | 12–16 GB | Strong English logic & problem solving |
-| `Qwen 3 8B` | 4.68 GB | 12–16 GB | **Best all-rounder** (chat, Bengali & `<think>`) |
-| `Gemma 3 12B Instruct` | 6.80 GB | 16 GB+ | High-quality writing & multilingual |
-| `Qwen 2.5 14B Instruct` | 8.37 GB | 16 GB+ | Highest quality (close background apps first) |
+| --- | ---: | :---: | --- |
+| `Llama 3.2 1B Instruct` | `0.75 GB` | `6 GB` | Ultra-fast English chat & low-RAM phones |
+| `Qwen 2.5 1.5B Instruct` | `0.92 GB` | `6 GB` | Fast lightweight Bengali & English |
+| `Qwen 2.5 3B Instruct` | `1.80 GB` | `6–8 GB` | Fast daily Bengali & English chat |
+| `Llama 3.2 3B Instruct` | `1.88 GB` | `6–8 GB` | Light English chat & summaries |
+| `Phi-4 Mini Instruct` | `2.32 GB` | `8 GB+` | Strong math, logic & concise coding |
+| `Gemma 3 4B Instruct` | `2.32 GB` | `8 GB+` | Natural writing, Q&A & multilingual |
+| `Qwen 3 4B` | `2.33 GB` | `8 GB+` | Next-gen compact chat + `<think>` reasoning |
+| `Qwen 2.5 7B Instruct` | `4.36 GB` | `12–16 GB` | Best balance for Bengali & daily chat |
+| `Qwen 2.5 Coder 7B Instruct` | `4.36 GB` | `12–16 GB` | **Best offline coding & debugging** |
+| `DeepSeek-R1 Qwen 7B` | `4.36 GB` | `12–16 GB` | Step-by-step math & reasoning (`<think>`) |
+| `Llama 3.1 8B Instruct` | `4.58 GB` | `12–16 GB` | Strong English writing & instructions |
+| `DeepSeek-R1 Llama 8B` | `4.58 GB` | `12–16 GB` | Strong English logic & problem solving |
+| `Qwen 3 8B` | `4.68 GB` | `12–16 GB` | **Best all-rounder** (chat, Bengali & `<think>`) |
+| `Gemma 3 12B Instruct` | `6.80 GB` | `16 GB+` | High-quality writing & multilingual |
+| `Qwen 2.5 14B Instruct` | `8.37 GB` | `16 GB+` | Max quality *(close background apps first)* |
 
-## Note on Images
-Camera and Photos attachments currently attach image filenames as placeholders because the bundled preset models are text-only GGUFs. Adding offline OCR (text extraction) or vision (`mmproj`) support is planned for a future update.
+---
 
-## Building & Publishing Releases (GitHub Actions)
-- Pushing to `main` builds `FahmLLM-arm64.apk` and uploads it as a workflow artifact.
-- Pushing a version tag (e.g. `git tag -a v2.5.0 -m "FahmLLM v2.5.0" && git push origin v2.5.0`) builds the APK and **automatically publishes a GitHub Release**, triggering the in-app update banner for existing users.
+## Plugins
 
-### Enabling In-Place App Updates (Optional One-Time Setup)
-Without a persistent keystore, each GitHub Actions runner signs debug APKs with a fresh key, preventing Android from showing the **Update** button over an older install. To keep the same signature across updates (preserving all downloaded models and chats):
+| Mode | Plugin | What It Does |
+| --- | --- | --- |
+| `Offline` | **Bengali Translator** | Adds natural Bengali translation with replies |
+| `Offline` | **Code Explainer** | Clean fenced code blocks + step-by-step breakdown |
+| `Offline` | **TL;DR Mode** | Concise bullet-point summary first |
+| `Offline` | **Document Writer** | Structured Markdown reports & emails |
+| `Offline` | **Study Tutor** | Simple examples & revision takeaways |
+| `Offline` | **Smart Calculator** | Exact local math evaluation (`+ - * / ^ % sqrt`) |
+| `Offline` | **Date & Time** | Shares current device date/time with the model |
+| `Online` | **Web Search** | DuckDuckGo Instant Answer *(auto-skips offline)* |
+| `Online` | **Wikipedia Lookup** | Concise factual summaries *(auto-skips offline)* |
+| `Online` | **Live Weather** | Current city weather via `wttr.in` *(keyless)* |
+| `Online` | **GitHub Lookup** | Public repo stats & latest release (`owner/repo`) |
 
-1. Generate a keystore (on Termux or any machine with JDK):
+> **Image note:** Camera and Photos currently attach image filenames as placeholders because the preset models are text-only GGUFs. Offline OCR / vision (`mmproj`) support is planned for a future release.
+
+---
+
+<details>
+<summary><strong>Developer Guide — Build, Releases & In-Place Updates</strong></summary>
+
+### Automated Builds & Releases
+- Every push to `main` builds `FahmLLM-arm64.apk` via [GitHub Actions](.github/workflows/build-apk.yml) and uploads it as a workflow artifact.
+- Every version tag (`v2.5.1`, `v2.5.2`, … `v2.5.9`, `v2.6.0`) builds the APK and **automatically publishes a GitHub Release**, triggering the in-app update banner for existing users:
+  ```bash
+  git tag -a v2.5.1 -m "FahmLLM v2.5.1"
+  git push origin v2.5.1
+  ```
+
+### Enabling In-Place App Updates (One-Time Setup)
+To ensure Android always offers **Update** (instead of conflicting signatures) and preserves all downloaded models, chats, and settings across releases:
+
+1. Generate a persistent keystore (on Termux or any machine with JDK):
    ```bash
    keytool -genkey -v -keystore fahmllm.keystore -alias fahmllm -keyalg RSA -keysize 2048 -validity 10000
    base64 -w 0 fahmllm.keystore
    ```
-2. Add these 4 secrets under **Settings → Secrets and variables → Actions**:
+2. Add these 4 repository secrets under **Settings → Secrets and variables → Actions**:
    - `ANDROID_KEYSTORE_BASE64`
    - `ANDROID_KEYSTORE_PASSWORD`
    - `ANDROID_KEY_ALIAS`
    - `ANDROID_KEY_PASSWORD`
 
-## Project Structure
+### Project Structure
 ```text
 app/src/main/
 ├── cpp/
@@ -95,12 +159,17 @@ app/src/main/
 └── java/com/fahmllm/app/
     ├── MainActivity.kt       # Compose UI, drawer, composer, overlays, updater
     ├── LlamaEngine.kt        # Kotlin JNI wrapper & UTF-8 boundary decoder
-    ├── ModelManager.kt       # Curated presets, resumable HTTPS downloader, SAF import
+    ├── ModelManager.kt       # 15 presets, resumable HTTPS downloader, SAF import
     ├── PluginsEngine.kt      # Offline calculator/time + keyless online plugins
     ├── VoiceManager.kt       # Android SpeechRecognizer & TextToSpeech wrapper
     ├── MessageRichText.kt    # <think> collapse & Markdown/code renderer
     └── ChatModels.kt         # Data models & SharedPreferences persistence
 ```
 
-## Credits
-Built by **fahm-codes** · Powered by [`llama.cpp`](https://github.com/ggml-org/llama.cpp) (MIT License).
+</details>
+
+---
+
+<div align="center">
+  <sub>Built by <strong>fahm-codes</strong> &nbsp;·&nbsp; Powered by <a href="https://github.com/ggml-org/llama.cpp"><code>llama.cpp</code></a> (MIT License)</sub>
+</div>
