@@ -78,7 +78,7 @@ fun defaultPlugins(): List<PluginItem> = listOf(
     PluginItem("datetime_aware", "Date & Time", "Share current device date and time with the model", false, true),
     PluginItem("web_search", "Web Search (DuckDuckGo)", "Fetch quick web answers when online", true, true),
     PluginItem("wikipedia", "Wikipedia Lookup", "Pull concise summaries for factual topics online", true, false),
-    PluginItem("weather", "Live Weather (Open-Meteo)", "Get live weather for any city when online", true, false),
+    PluginItem("weather", "Live Weather (wttr.in)", "Get live weather for any city when online", true, false),
     PluginItem("github_lookup", "GitHub Lookup", "Fetch public repo stats for owner/repo links", true, true)
 )
 

@@ -156,7 +156,7 @@ import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 
-private const val APP_VERSION = "2.1.0"
+private const val APP_VERSION = "2.1.1"
 private const val GITHUB_REPO_URL = "https://github.com/fahm-codes/fahm-llm"
 
 private val StatusGreenDark = Color(0xFF4ADE80)
@@ -989,13 +989,15 @@ private fun FahmLlmApp(isDark: Boolean) {
                         trackColor = MaterialTheme.colorScheme.surfaceVariant
                     )
                 }
-                if (statusMessage != null && !isLoadingModel) {
-                    Text(
-                        text = statusMessage!!,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                    )
+                statusMessage?.let { msg ->
+                    if (!isLoadingModel) {
+                        Text(
+                            text = msg,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                        )
+                    }
                 }
 
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {

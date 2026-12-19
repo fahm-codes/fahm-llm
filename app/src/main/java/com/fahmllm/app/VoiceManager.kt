@@ -79,7 +79,8 @@ class VoiceManager(private val context: Context) {
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
         }
-        sr.startListening(intent)
+        runCatching { sr.startListening(intent) }
+            .onFailure { onError("Voice input unavailable: ${it.message ?: "error"}") }
     }
 
     fun speak(rawText: String, onDone: () -> Unit) {

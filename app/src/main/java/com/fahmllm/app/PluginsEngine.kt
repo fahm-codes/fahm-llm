@@ -160,22 +160,18 @@ object PluginsEngine {
         val cityMatch = Regex("""(?:in|at|for|of)\s+([A-Za-z][A-Za-z\s]{1,28})""", RegexOption.IGNORE_CASE).find(text)
         val city = cityMatch?.groupValues?.get(1)?.trim()?.trimEnd('?', '.', ',') ?: "Dhaka"
         val enc = URLEncoder.encode(city, "UTF-8")
-        val geoRaw = httpGet("https://geocoding-api.open-meteo.com/v1/search?name=$enc&count=1&format=json") ?: return null
+        // Uses wttr.in (single keyless HTTPS request; tested reachable where open-meteo timed out).
+        val raw = httpGet("https://wttr.in/$enc?format=j1") ?: return null
         return runCatching {
-            val results = JSONObject(geoRaw).optJSONArray("results") ?: return@runCatching null
-            if (results.length() == 0) return@runCatching null
-            val first = results.getJSONObject(0)
-            val lat = first.getDouble("latitude")
-            val lon = first.getDouble("longitude")
-            val place = first.optString("name", city)
-            val country = first.optString("country", "")
-
-            val wRaw = httpGet("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code") ?: return@runCatching null
-            val cur = JSONObject(wRaw).getJSONObject("current")
-            val temp = cur.optDouble("temperature_2m")
-            val hum = cur.optInt("relative_humidity_2m")
-            val wind = cur.optDouble("wind_speed_10m")
-            "Location: $place, $country | Temp: $temp°C | Humidity: $hum% | Wind: $wind km/h"
+            val root = JSONObject(raw)
+            val cur = root.getJSONArray("current_condition").getJSONObject(0)
+            val area = root.optJSONArray("nearest_area")?.optJSONObject(0)
+            val place = area?.optJSONArray("areaName")?.optJSONObject(0)?.optString("value") ?: city
+            val temp = cur.optString("temp_C", "")
+            val hum = cur.optString("humidity", "")
+            val wind = cur.optString("windspeedKmph", "")
+            val desc = cur.optJSONArray("weatherDesc")?.optJSONObject(0)?.optString("value") ?: ""
+            "Location: $place | Temp: ${temp}°C | Condition: $desc | Humidity: ${hum}% | Wind: ${wind} km/h"
         }.getOrNull()
     }
 
