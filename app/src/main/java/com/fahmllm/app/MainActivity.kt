@@ -167,7 +167,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 import org.json.JSONObject
 
-private const val APP_VERSION = "2.3.0"
+private const val APP_VERSION = "2.4.0"
 private const val GITHUB_REPO_URL = "https://github.com/fahm-codes/fahm-llm"
 
 private val StatusGreenDark = Color(0xFF4ADE80)
@@ -319,7 +319,26 @@ private fun buildChatsExportMarkdown(threads: List<ChatThread>): String = buildS
     }
 }
 
-private fun checkLatestUpdateLabel(): String = runCatching {
+private data class UpdateInfo(
+    val tag: String,
+    val downloadUrl: String,
+    val releaseUrl: String,
+    val notes: String
+)
+
+private fun isNewerVersion(remoteTag: String, currentVersion: String): Boolean {
+    val rParts = remoteTag.trim().removePrefix("v").substringBefore('-').split('.').mapNotNull { it.toIntOrNull() }
+    val cParts = currentVersion.trim().removePrefix("v").substringBefore('-').split('.').mapNotNull { it.toIntOrNull() }
+    val maxLen = maxOf(rParts.size, cParts.size)
+    for (i in 0 until maxLen) {
+        val rv = rParts.getOrElse(i) { 0 }
+        val cv = cParts.getOrElse(i) { 0 }
+        if (rv != cv) return rv > cv
+    }
+    return false
+}
+
+private fun fetchLatestUpdateInfo(): Pair<UpdateInfo?, String> = runCatching {
     val conn = (URL("https://api.github.com/repos/fahm-codes/fahm-llm/releases/latest").openConnection() as HttpURLConnection).apply {
         connectTimeout = 5_000
         readTimeout = 6_000
@@ -327,16 +346,34 @@ private fun checkLatestUpdateLabel(): String = runCatching {
         setRequestProperty("Accept", "application/json")
     }
     try {
-        if (conn.responseCode == 404) return@runCatching "No tagged release yet — check GitHub Actions for latest APK"
-        if (conn.responseCode !in 200..299) return@runCatching "Could not check (HTTP ${conn.responseCode})"
-        val tag = JSONObject(conn.inputStream.bufferedReader().use { it.readText() }).optString("tag_name", "")
-        if (tag.isBlank()) "Check GitHub for latest build"
-        else if (tag.removePrefix("v") == APP_VERSION) "You are on the latest version ($tag)"
-        else "Update available: $tag"
+        if (conn.responseCode == 404) return@runCatching null to "No release published yet"
+        if (conn.responseCode !in 200..299) return@runCatching null to "Could not check (HTTP ${conn.responseCode})"
+        val o = JSONObject(conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+        val tag = o.optString("tag_name", "")
+        if (tag.isBlank()) return@runCatching null to "Check GitHub for latest build"
+        val releaseUrl = o.optString("html_url", "$GITHUB_REPO_URL/releases/latest")
+        val assets = o.optJSONArray("assets")
+        var apkUrl = releaseUrl
+        if (assets != null) {
+            for (i in 0 until assets.length()) {
+                val a = assets.optJSONObject(i) ?: continue
+                val name = a.optString("name", "")
+                if (name.endsWith(".apk", ignoreCase = true)) {
+                    apkUrl = a.optString("browser_download_url", releaseUrl)
+                    break
+                }
+            }
+        }
+        val notes = o.optString("body", "").lines().firstOrNull { it.isNotBlank() }?.take(120) ?: ""
+        if (isNewerVersion(tag, APP_VERSION)) {
+            UpdateInfo(tag, apkUrl, releaseUrl, notes) to "Update available: $tag"
+        } else {
+            null to "You are on the latest version (v$APP_VERSION)"
+        }
     } finally {
         conn.disconnect()
     }
-}.getOrDefault("Offline — connect to internet to check updates")
+}.getOrDefault(null to "Offline — connect to internet to check updates")
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -427,6 +464,8 @@ private fun FahmLlmApp(
     var avatarBitmap by remember { mutableStateOf(loadAvatarBitmap(context)) }
     var updateStatus by remember { mutableStateOf<String?>(null) }
     var isCheckingUpdate by remember { mutableStateOf(false) }
+    var availableUpdate by remember { mutableStateOf<UpdateInfo?>(null) }
+    var updateBannerDismissed by remember { mutableStateOf(false) }
 
     fun toast(msg: String) {
         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
@@ -865,11 +904,15 @@ private fun FahmLlmApp(
         }
     }
 
-    // Auto-load last used model on launch
+    // Auto-load last used model and silently check GitHub Releases for updates on launch
     LaunchedEffect(Unit) {
         val last = AppPrefs.loadLastModelPath(context)
         if (last != null && File(last).exists()) {
             loadModelFile(File(last), switchToChat = false)
+        }
+        val (info, _) = withContext(Dispatchers.IO) { fetchLatestUpdateInfo() }
+        if (info != null) {
+            availableUpdate = info
         }
     }
 
@@ -1155,6 +1198,36 @@ private fun FahmLlmApp(
                         trackColor = MaterialTheme.colorScheme.surfaceVariant
                     )
                 }
+                // Subtle in-app update banner when a newer GitHub Release exists
+                val pendingUpdate = availableUpdate
+                if (pendingUpdate != null && !updateBannerDismissed) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.surface)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Update available: ${pendingUpdate.tag}", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            if (pendingUpdate.notes.isNotBlank()) {
+                                Text(pendingUpdate.notes, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        FooterPill("Update", filled = true) { openExternalUrl(pendingUpdate.downloadUrl) }
+                        Text(
+                            "Later",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.clickable { updateBannerDismissed = true }.padding(horizontal = 4.dp)
+                        )
+                    }
+                }
+
                 statusMessage?.let { msg ->
                     if (!isLoadingModel) {
                         Text(
@@ -1363,9 +1436,13 @@ private fun FahmLlmApp(
                                     isCheckingUpdate = true
                                     updateStatus = null
                                     scope.launch {
-                                        val result = withContext(Dispatchers.IO) { checkLatestUpdateLabel() }
+                                        val (info, label) = withContext(Dispatchers.IO) { fetchLatestUpdateInfo() }
                                         isCheckingUpdate = false
-                                        updateStatus = result
+                                        updateStatus = label
+                                        if (info != null) {
+                                            availableUpdate = info
+                                            updateBannerDismissed = false
+                                        }
                                     }
                                 }
                             },
